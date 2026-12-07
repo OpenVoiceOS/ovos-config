@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.9.1a1](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.1a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.0a2...3.9.1a1)
+
+**Merged pull requests:**
+
+- fix: no upper bound on ovos-utils [\#360](https://github.com/OpenVoiceOS/ovos-config/pull/360) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.9.0a2](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.0a2) (2026-11-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.0a1...3.9.0a2)
@@ -385,10 +393,6 @@
 ## [2.1.4a2](https://github.com/OpenVoiceOS/ovos-config/tree/2.1.4a2) (2025-11-05)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.1.4a1...2.1.4a2)
-
-**Merged pull requests:**
-
-- enable pre-wake-vad by default [\#251](https://github.com/OpenVoiceOS/ovos-config/pull/251) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.1.4a1](https://github.com/OpenVoiceOS/ovos-config/tree/2.1.4a1) (2025-10-31)
 
