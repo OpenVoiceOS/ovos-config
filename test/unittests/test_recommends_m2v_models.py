@@ -5,13 +5,10 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from click.testing import CliRunner
-from ovos_m2v_pipeline.model import DEFAULT_MULTILINGUAL, _resolve_model_id
-
-from ovos_config import LocalConf
-from ovos_config.__main__ import autoconfigure
 
 BASE = join(dirname(dirname(dirname(__file__))), "ovos_config", "recommends", "base")
 ENGLISH = "OpenVoiceOS/ovos-m2v-intents-en"
+MULTILINGUAL = "OpenVoiceOS/ovos-m2v-intents-multilingual"
 
 # language subtag -> folder of the multilingual model that holds its small copy
 FOLDERS = {"ca": "ca", "da": "da", "de": "de", "es": "es", "eu": "eu", "eus": "eu",
@@ -23,14 +20,18 @@ def expected_model(lang):
     if primary == "en":
         return ENGLISH
     if primary in FOLDERS:
-        return {"model": DEFAULT_MULTILINGUAL, "subfolder": FOLDERS[primary]}
-    return DEFAULT_MULTILINGUAL
+        return {"model": MULTILINGUAL, "subfolder": FOLDERS[primary]}
+    return MULTILINGUAL
 
 
 class TestRecommendedM2VModels(TestCase):
     """The plugin loads the recommended model for the language that autoconfigure writes."""
 
     def model_after_autoconfigure(self, lang, platform, user_config=None):
+        # both modules create a Configuration on import, which test_config_patches_filewatch must not find
+        from ovos_config import LocalConf
+        from ovos_config.__main__ import autoconfigure
+        from ovos_m2v_pipeline.model import _resolve_model_id
         with TemporaryDirectory() as tmp:
             path = join(tmp, "mycroft.conf")
             conf = LocalConf(path)
