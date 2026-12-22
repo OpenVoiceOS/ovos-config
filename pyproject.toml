@@ -9,7 +9,7 @@ description = "ovos-core configuration module"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 authors = [{name = "jarbasAI", email = "jarbas@openvoiceos.com"}]
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 dependencies = [
     "PyYAML>=6.0.3,<7.0.0",
     "combo_lock~=0.3",
@@ -28,6 +28,7 @@ test = [
     "pytest",
     "pytest-cov",
     "ovos-bus-client",
+    "ovos-m2v-pipeline>=0.36.0a2",
 ]
 
 [project.scripts]
