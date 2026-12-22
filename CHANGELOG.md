@@ -1,5 +1,29 @@
 # Changelog
 
+## [3.9.1a2](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.1a2) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.1a1...3.9.1a2)
+
+**Merged pull requests:**
+
+- ci: retire the Track Downstream Dependencies workflow [\#362](https://github.com/OpenVoiceOS/ovos-config/pull/362) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [3.9.1a1](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.1a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.0a2...3.9.1a1)
+
+**Merged pull requests:**
+
+- fix: no upper bound on ovos-utils [\#360](https://github.com/OpenVoiceOS/ovos-config/pull/360) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [3.9.0a2](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.0a2) (2026-11-03)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.0a1...3.9.0a2)
+
+**Merged pull requests:**
+
+- test: accept the default region of bare en from ovos-spec-tools [\#358](https://github.com/OpenVoiceOS/ovos-config/pull/358) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.9.0a1](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.0a1) (2026-10-12)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.8.2a1...3.9.0a1)
@@ -281,10 +305,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.3.3a1...2.3.5a1)
 
-**Merged pull requests:**
-
-- fix: mark deprecated code for removal [\#253](https://github.com/OpenVoiceOS/ovos-config/pull/253) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.3.3a1](https://github.com/OpenVoiceOS/ovos-config/tree/2.3.3a1) (2026-07-24)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.3.2a2...2.3.3a1)
@@ -349,10 +369,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.1.4a5...2.1.4a6)
 
-**Merged pull requests:**
-
-- chore\(deps\): update dependency python to 3.14 [\#255](https://github.com/OpenVoiceOS/ovos-config/pull/255) ([renovate[bot]](https://github.com/apps/renovate))
-
 ## [2.1.4a5](https://github.com/OpenVoiceOS/ovos-config/tree/2.1.4a5) (2025-12-19)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.1.4a4...2.1.4a5)
@@ -370,33 +386,17 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.1.4a2...2.1.4a3)
 
-**Merged pull requests:**
-
-- chore: Configure Renovate [\#254](https://github.com/OpenVoiceOS/ovos-config/pull/254) ([renovate[bot]](https://github.com/apps/renovate))
-
 ## [2.1.4a2](https://github.com/OpenVoiceOS/ovos-config/tree/2.1.4a2) (2025-11-05)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.1.4a1...2.1.4a2)
-
-**Merged pull requests:**
-
-- enable pre-wake-vad by default [\#251](https://github.com/OpenVoiceOS/ovos-config/pull/251) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.1.4a1](https://github.com/OpenVoiceOS/ovos-config/tree/2.1.4a1) (2025-10-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.1.3a1...2.1.4a1)
 
-**Merged pull requests:**
-
-- fix: prefer precise onnx [\#249](https://github.com/OpenVoiceOS/ovos-config/pull/249) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.1.3a1](https://github.com/OpenVoiceOS/ovos-config/tree/2.1.3a1) (2025-10-09)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.1.2a5...2.1.3a1)
-
-**Merged pull requests:**
-
-- fix: en-us female voice [\#247](https://github.com/OpenVoiceOS/ovos-config/pull/247) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.1.2a5](https://github.com/OpenVoiceOS/ovos-config/tree/2.1.2a5) (2025-10-09)
 
