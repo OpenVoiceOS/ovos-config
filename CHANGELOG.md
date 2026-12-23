@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.9.2a2](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.2a2) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.2a1...3.9.2a2)
+
+**Merged pull requests:**
+
+- test: keep the test run away from the config of the user [\#367](https://github.com/OpenVoiceOS/ovos-config/pull/367) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.9.2a1](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.2a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.1a2...3.9.2a1)
