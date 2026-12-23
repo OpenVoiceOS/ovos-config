@@ -4,6 +4,19 @@ Behavior changes since the last stable release, newest first. This file is
 reset at each stable release; entries that remove or deprecate behavior
 become the deprecation ledger for the next semver cycle.
 
+## 3.9.2a3
+
+- `del Configuration()[key]` removes a value that was set at runtime. It
+  raises `PermissionError` for a key that a config file has, and `KeyError`
+  for an unknown key. On other processes the value becomes `None`.
+- `Configuration().pop(key)` returns the value and accepts a default. It
+  removes a runtime value, sets the key of a config file to `None`, and
+  raises `KeyError` for an unknown key without a default.
+- `Configuration().setdefault(key, value)` sets a runtime value, as
+  `Configuration()[key] = value` does.
+- A key that is no longer in the merged configuration also disappears from
+  the `Configuration()` objects that exist already.
+
 ## 3.6.0a1
 
 - The default intent pipeline reverts to padatious. `mycroft.conf` lists
