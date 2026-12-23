@@ -69,7 +69,11 @@ def find_user_config():
 
 def get_config_locations(default=True, web_cache=True, distribution=True,
                          system=True, assistant=True, old_user=True, user=True):
-    """return list of all possible config files paths sorted by priority taking into account ovos.conf"""
+    """Return the possible config file paths, taking ovos.conf into account.
+
+    This is not the list that ``Configuration`` merges: that one has no web cache and
+    no old user file, and it adds the system-wide XDG dirs (``get_xdg_config_locations``).
+    """
     locs = []
     ovos_cfg = _ovos_config.get_ovos_config()
     if default:

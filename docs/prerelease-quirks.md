@@ -4,6 +4,14 @@ Behavior changes since the last stable release, newest first. This file is
 reset at each stable release; entries that remove or deprecate behavior
 become the deprecation ledger for the next semver cycle.
 
+## 3.9.2a3
+
+- The default config no longer has ten keys that nothing reads:
+  `skills.converse.cross_deactivation`, `listener.retry_mic_init`,
+  `ignore_logs`, and in `listener.VAD` the keys `silence_method`,
+  `speech_seconds`, `silence_seconds`, `before_seconds`, `min_seconds`,
+  `max_current_ratio_threshold` and `initial_energy_threshold`.
+
 ## 3.6.0a1
 
 - The default intent pipeline reverts to padatious. `mycroft.conf` lists
