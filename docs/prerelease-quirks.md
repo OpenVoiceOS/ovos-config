@@ -4,6 +4,13 @@ Behavior changes since the last stable release, newest first. This file is
 reset at each stable release; entries that remove or deprecate behavior
 become the deprecation ledger for the next semver cycle.
 
+## 3.9.2a3
+
+- In `ovos-config get` and `set`, a key that starts with a slash matches whole
+  names only. `/tts/module` does not match `/tts/fallback_module`.
+- `ovos-config set` on a key that holds `null` writes the value. It wrote
+  `null` again.
+
 ## 3.6.0a1
 
 - The default intent pipeline reverts to padatious. `mycroft.conf` lists
