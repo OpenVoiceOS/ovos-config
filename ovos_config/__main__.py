@@ -103,6 +103,15 @@ def pathSet(dic: dict, path: str, value: Any) -> None:
     dic[_key] = value
 
 
+def user_config() -> LocalConf:
+    """The user config, for a command that writes it."""
+    conf = LocalConf(USER_CONFIG)
+    if not conf.is_valid():
+        raise click.ClickException(f"{USER_CONFIG} is not valid, so nothing was written. "
+                                   "Correct the file and run the command again.")
+    return conf
+
+
 click.rich_click.STYLE_ARGUMENT = "dark_red"
 click.rich_click.STYLE_OPTION = "dark_red"
 click.rich_click.STYLE_SWITCH = "indian_red"
@@ -158,7 +167,7 @@ def telemetry(enable, disable):
     OpenData can be seen live at https://metrics.openvoiceos.pt"""
     if enable and disable:
         raise click.UsageError("Pass either --enable or --disable, not both")
-    config = LocalConf(USER_CONFIG)
+    config = user_config()
     if "open_data" not in config:
         config["open_data"] = {"intent_urls": []}
     if "intent_urls" not in config["open_data"]:
@@ -209,7 +218,9 @@ Notes:
 
     - If neither `online` nor `offline` are provided, defaults to `hybrid`
 
-    - If neither `male` nor `female` are provided, TTS configuration is skipped.
+    - If neither `male` nor `female` are provided, TTS configuration is skipped and your TTS settings stay.
+
+    - The STT and TTS settings are replaced only when there is a recommendation for the language.
 
     - The function merges configuration files based on the specified options and stores the final configuration in the user's config file.
 """
@@ -238,11 +249,10 @@ Notes:
     stdlang = standardize_lang(lang)
     console.print(f"[blue]Standardized lang-code:[/blue] {stdlang}")
 
-    config = LocalConf(USER_CONFIG)
-    config["tts"] = {"ovos-tts-plugin-server": {}}
-    config["stt"] = {"ovos-stt-plugin-server": {}}
+    config = user_config()
 
-    def do_merge(folder, fname=""):
+    def do_merge(folder, fname="", section=""):
+        """Merge a recommends file. It replaces the `section` of the user, if given."""
         recs_path = f"{os.path.dirname(__file__)}/recommends"
         if fname:
             path = f"{recs_path}/{folder}/{fname}"
@@ -253,6 +263,8 @@ Notes:
             console.print(f"[red]ERROR: {folder} not available for {stdlang}[/red]")
             return
 
+        if section:
+            config[section] = {f"ovos-{section}-plugin-server": {}}
         c = LocalConf(path)
         config.merge(c)
         console.print(f"Merged config: {c.path}")
@@ -264,17 +276,17 @@ Notes:
 
     # select STT
     if hybrid or online:
-        do_merge("online_stt")
+        do_merge("online_stt", section="stt")
     else:
-        do_merge("offline_stt")
+        do_merge("offline_stt", section="stt")
 
     # select TTS
     if not male and not female:
         console.print("[red]Skipping TTS configuration, pass '--male' or '--female' to set language defaults[/red]")
     elif hybrid or offline:
-        do_merge("offline_male" if male else "offline_female")
+        do_merge("offline_male" if male else "offline_female", section="tts")
     else:
-        do_merge("online_male" if male else "online_female")
+        do_merge("online_male" if male else "online_female", section="tts")
 
     if gpu:
         do_merge("gpu")
@@ -296,10 +308,10 @@ Notes:
             console.print(f"  - '{plugin}'")
 
         missing_plugins = []
-        if "module" in config["stt"] and config["stt"]["module"] not in available_stt:
-            missing_plugins.append(f"STT plugin '{config['stt']['module']}'")
-        if "module" in config["tts"] and config["tts"]["module"] not in available_tts:
-            missing_plugins.append(f"TTS plugin '{config['tts']['module']}'")
+        for section, available in (("stt", available_stt), ("tts", available_tts)):
+            module = config.get(section, {}).get("module")
+            if module and module not in available:
+                missing_plugins.append(f"{section.upper()} plugin '{module}'")
 
         if missing_plugins:
             console.print("[yellow]WARNING: The following plugins are missing:[/yellow]")
@@ -442,6 +454,7 @@ def set(key, value):
     ovos-config set -k blacklisted_skills -v myskill    # Adds "myskill" as an blacklisted skill
                                                         # Since this is a pretty specific key and a value is passed, the user won't be prompted
     """
+    local_conf = user_config()
     tuples = list(walkDict(CONFIG, key, only_endpoints=True))
     values = [tup[1] for tup in tuples]
     paths = [tup[0] for tup in tuples]
@@ -480,7 +493,6 @@ def set(key, value):
                             f"(type: [red]{selected_type}[/red]) "))
         value = value.replace('"', '').replace("'", "").replace("`", "")
 
-    local_conf = CONFIGS_BY_NAME["user"][1]
     _value = None
     # type checking/casting
     try:
@@ -497,9 +509,9 @@ def set(key, value):
             try:
                 _value = pathGet(local_conf, selected_path)
             except KeyError:
-                _value = list()
-                console.print(("Note: defining lists in the user config "
-                               "will override subsequent list configurations"),
+                _value = list(selected_value)
+                console.print(("Note: the user config now has its own copy of this list, "
+                               "later changes to the default list do not reach it"),
                               style="grey53")
             _value.append(value)
         elif isinstance(selected_value, int):

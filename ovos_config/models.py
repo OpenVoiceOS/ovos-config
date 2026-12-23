@@ -15,7 +15,8 @@
 import json
 import os
 import warnings
-from os.path import exists, isfile, getmtime
+from os.path import exists, isfile, getmtime, getsize
+from shutil import copy2
 from time import time
 
 import yaml
@@ -63,6 +64,31 @@ class LocalConf(dict):
         else:
             return "json"
 
+    def _read(self, path):
+        """Parse a config file. Raises ValueError when it holds no dictionary."""
+        if self._get_file_format(path) == "yaml":
+            with open(path, encoding="utf-8") as f:
+                try:
+                    config = yaml.safe_load(f)
+                except yaml.YAMLError as e:
+                    raise ValueError(f"{path} is not valid YAML") from e
+        else:
+            config = load_commented_json(path)
+        if config and not isinstance(config, dict):
+            raise ValueError(f"{path} does not hold a dictionary")
+        return config
+
+    def is_valid(self, path=None):
+        """False when the file has content that can not be loaded."""
+        path = path or self.path
+        if not isfile(path):
+            return True
+        try:
+            self._read(path)
+        except ValueError:
+            return getsize(path) == 0
+        return True
+
     def load_local(self, path=None):
         """
         Load local json file into self.
@@ -77,11 +103,7 @@ class LocalConf(dict):
         if exists(path) and isfile(path):
             with self.__lock:
                 try:
-                    if self._get_file_format(path) == "yaml":
-                        with open(path, encoding="utf-8") as f:
-                            config = yaml.safe_load(f)
-                    else:
-                        config = load_commented_json(path)
+                    config = self._read(path)
                     if config:
                         for key in config:
                             self.__setitem__(key, config[key])
@@ -105,11 +127,17 @@ class LocalConf(dict):
         self.load_local(self.path)
 
     def store(self, path=None):
+        """Write the config to a file. A file that does not parse is copied first,
+        because this object does not have the settings in it."""
         path = path or self.path
         if not path:
             LOG.error("in memory configuration, no save location")
             return
         with self.__lock:
+            if not self.is_valid(path):
+                backup = f"{path}.{int(time())}.invalid"
+                copy2(path, backup)
+                LOG.error(f"'{path}' is not valid and is written again, its old content is in '{backup}'")
             if self._get_file_format(path) == "yaml":
                 with open(path, 'w+', encoding="utf-8") as f:
                     yaml.dump(dict(self), f, allow_unicode=True,

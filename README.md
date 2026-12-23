@@ -76,17 +76,22 @@ Given an entry of
     <img width="423" alt="ovos-config2" src="https://user-images.githubusercontent.com/25036977/219526126-dfc547e7-6110-461a-92ba-83e850d03c70.png">
 
     The type is derived from the joined config and thus can be safely cast into the user conf.\
-    Optionally a value (`-v`) can be sent as an argument.
+    Optionally a value (`-v`) can be sent as an argument.\
+    A value for a list is added to the list that is in use. The user config then has its own copy of the list.
 
 
 * `ovos-config autoconfigure`
 
   Merges the recommended settings for a language (and optionally a platform, offline or online engines, and a voice) into the user configuration. The base recommends for each language include its localised `wake_up` word, which ends sleep mode, and its `stop_recording` word, which ends recording mode, each under the same hotword key in every language.
+
+  It replaces the `stt` section, and with `--male` or `--female` the `tts` section, when there is a recommendation for the language. Without a recommendation or a voice option your section stays.
   
 ![image](https://github.com/user-attachments/assets/7a39707e-ac56-498c-a269-337f4de88442)
 
 ![image](https://github.com/user-attachments/assets/01ee6b46-c3c2-4fd9-b048-5fe3f074f031)
 
+
+`set`, `telemetry` and `autoconfigure` write nothing when the user config does not parse. Correct the file first. When an OVOS service saves to a config file that does not parse, it first copies the file to `<name>.<time>.invalid`.
 
 * `ovos-config show` 
 
