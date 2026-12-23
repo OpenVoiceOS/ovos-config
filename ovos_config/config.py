@@ -106,6 +106,14 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
         if generation == Configuration._cache_generation:
             Configuration._merged_cache = merged
 
+    def _refresh(self):
+        """Make this object equal to the merged configuration."""
+        merged = Configuration._merged() or Configuration.load_all_configs()
+        super().update(merged)
+        if len(self) > len(merged):
+            for key in dict.keys(self) - merged.keys():
+                dict.pop(self, key, None)
+
     # dict methods
     def __setitem__(self, key, value):
         Configuration.__patch[key] = value
@@ -118,30 +126,47 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
             Configuration.bus.emit(Message("configuration.patch",
                                            {"config": {key: value}}))
 
+    def __delitem__(self, key):
+        """Remove a value that was set at runtime.
+
+        A key that a config file has can not be removed: the files are read only here.
+        Other processes on the bus get None for the key, no bus message removes a single key.
+        """
+        if key not in Configuration.load_all_configs():
+            raise KeyError(key)
+        for layer in (Configuration.default, Configuration.distribution, Configuration.system,
+                      Configuration.assistant, *Configuration.xdg_configs):
+            if key in layer:
+                raise PermissionError(f"'{key}' can not be removed, it is in {layer.path}. "
+                                      f"Set it to None to hide it")
+        if Configuration.bus:
+            # the message can come back to this process, so it goes out before the removal
+            from ovos_utils.fakebus import Message
+            Configuration.bus.emit(Message("configuration.patch", {"config": {key: None}}))
+        Configuration.__patch.pop(key, None)
+        Configuration._invalidate_cache()
+        super().pop(key, None)
+
     def __getitem__(self, item):
-        super().update(Configuration._merged()
-                       or Configuration.load_all_configs())
+        self._refresh()
         return super().get(item)
 
     def __str__(self):
-        super().update(Configuration._merged()
-                       or Configuration.load_all_configs())
+        self._refresh()
         try:
             return json.dumps(self, sort_keys=True)
         except:
             return super().__str__()
 
     def __dict__(self):
-        super().update(Configuration._merged()
-                       or Configuration.load_all_configs())
+        self._refresh()
         return self
 
     def __repr__(self):
         return self.__str__()
 
     def __iter__(self):
-        super().update(Configuration._merged()
-                       or Configuration.load_all_configs())
+        self._refresh()
         for k in super().__iter__():
             yield k
 
@@ -150,26 +175,34 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
         Configuration._invalidate_cache()
         super().update(*args, **kwargs)
 
-    def pop(self, key):
-        # we can not pop the key because configs are read only
-        # we could do it for __patch but that does not make sense
-        # for the object as a whole which is
-        # supposed to behave like a python dict
-        self.__setitem__(key, None)
+    def pop(self, key, *default):
+        """Remove a runtime value, or hide the value of a config file with None."""
+        merged = Configuration.load_all_configs()
+        if key not in merged:
+            if default:
+                return default[0]
+            raise KeyError(key)
+        try:
+            del self[key]
+        except PermissionError:
+            self[key] = None
+        return merged[key]
+
+    def setdefault(self, key, default=None):
+        if key not in Configuration.load_all_configs():
+            self[key] = default
+        return self[key]
 
     def items(self):
-        super().update(Configuration._merged()
-                       or Configuration.load_all_configs())
+        self._refresh()
         return super().items()
 
     def keys(self):
-        super().update(Configuration._merged()
-                       or Configuration.load_all_configs())
+        self._refresh()
         return super().keys()
 
     def values(self):
-        super().update(Configuration._merged()
-                       or Configuration.load_all_configs())
+        self._refresh()
         return super().values()
 
     # config methods
