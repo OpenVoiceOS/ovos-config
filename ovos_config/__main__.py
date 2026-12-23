@@ -60,8 +60,8 @@ def walkDict(dic: dict, key: str, only_endpoints: bool = False):
                          only_endpoints)
 
 def pathMatches(key: Tuple, path: Tuple, key_absolute: bool) -> bool:
-    if key_absolute and len(path) != len(key):
-        return False
+    if key_absolute:
+        return [part.lower() for part in key] == [part.lower() for part in path]
 
     if len(path) < len(key):
         return False
@@ -305,7 +305,7 @@ Notes:
             console.print("[yellow]WARNING: The following plugins are missing:[/yellow]")
             for plugin in missing_plugins:
                 console.print(f"  - {plugin}")
-            console.print("Please install the missing plugins using 'pip install <plugin_name>'")
+            console.print("Install the package that has the plugin. Its name can differ from the plugin name")
     except ImportError:
         console.print("[yellow]WARNING: 'ovos-plugin-manager' not installed. Skipping plugin validation.[/yellow]")
         console.print(
@@ -345,7 +345,7 @@ def show(user, system, assistant, section, list_sections):
     ovos-config show -s -l                              # shows the sections of the system configuration
     ovos-config show -u --section base                  # shows only the base (ie. top level) values of the user configuration 
 
-    note: joining pattern: user > assistant > system  > default
+    note: joining pattern: user > assistant > system > distribution > default
     \b
     """
     if not any([user, system, assistant]):
@@ -435,6 +435,7 @@ def set(key, value):
     \b
     Loosely searches a config key and if multiple are found asks which key and value should be written.
     The user may pass a value to bypass prompting.
+    A key of the form `/path/to/key` is the exact path and finds one key.
     \b
     Examples: 
     ovos-config set -k gui                              # lists all config keys containing "gui" (either as endpoint or in path),
@@ -474,6 +475,8 @@ def set(key, value):
     # to not irritate the use to suggest typing `["xyz"]`
     if selected_type == "list":
         selected_type = "str"
+    elif selected_value is None:
+        selected_type = "text, number, true or false"
 
     if not value:
         value = Prompt.ask(("Please enter the value to be stored "
@@ -502,6 +505,11 @@ def set(key, value):
                                "will override subsequent list configurations"),
                               style="grey53")
             _value.append(value)
+        elif selected_value is None:
+            try:
+                _value = json.loads(value)
+            except ValueError:
+                _value = value
         elif isinstance(selected_value, int):
             _value = int(value)
         elif isinstance(selected_value, float):

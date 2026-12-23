@@ -65,7 +65,7 @@ Given an entry of
 
     `ovos-config get -k /PHAL/ovos-PHAL-plugin-system/enabled` 
 
-    This will output only the value or exit out if no key is found (root slash indicating a strict search)
+    The slash at the start makes the search strict: each part must be the whole name of a key, in upper or lower case. `ovos-config set` reads such a path in the same way.
 
 * `ovos-config set` 
 
@@ -76,7 +76,7 @@ Given an entry of
     <img width="423" alt="ovos-config2" src="https://user-images.githubusercontent.com/25036977/219526126-dfc547e7-6110-461a-92ba-83e850d03c70.png">
 
     The type is derived from the joined config and thus can be safely cast into the user conf.\
-    Optionally a value (`-v`) can be sent as an argument.
+    Optionally a value (`-v`) can be sent as an argument. When the key holds `null`, the value is read as JSON, and as text when it is not JSON.
 
 
 * `ovos-config autoconfigure`
