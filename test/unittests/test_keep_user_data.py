@@ -9,9 +9,8 @@ import tempfile
 from os.path import exists, join
 from unittest import TestCase
 
-from ovos_config.models import LocalConf
-
-# in a process of its own, as in test_cli.py: the import builds the Configuration singleton
+# The import of ovos_config builds the Configuration singleton from the environment, so it is
+# never at the top of this file, and the commands run in a process of their own.
 _RUN_CLI = """
 import sys
 from ovos_config.__main__ import config
@@ -47,6 +46,7 @@ class TestStoreOverAnInvalidFile(_TempConfig):
         return glob.glob(join(self.test_dir, "mycroft", "*.invalid"))
 
     def test_store_keeps_a_copy(self):
+        from ovos_config.models import LocalConf
         self.write(BROKEN)
         conf = LocalConf(self.user_conf)
         conf["lang"] = "pt-PT"
@@ -59,6 +59,7 @@ class TestStoreOverAnInvalidFile(_TempConfig):
             self.assertEqual(f.read(), BROKEN)
 
     def test_a_file_that_breaks_after_the_load_is_kept_too(self):
+        from ovos_config.models import LocalConf
         self.write('{"lang": "en-US"}')
         conf = LocalConf(self.user_conf)
         self.write(BROKEN)
@@ -66,6 +67,7 @@ class TestStoreOverAnInvalidFile(_TempConfig):
         self.assertEqual(len(self.copies()), 1)
 
     def test_yaml(self):
+        from ovos_config.models import LocalConf
         path = join(self.test_dir, "mycroft", "mycroft.yaml")
         with open(path, "w") as f:
             f.write("lang: [en-US\ntts: x\n")
@@ -73,6 +75,7 @@ class TestStoreOverAnInvalidFile(_TempConfig):
         self.assertEqual(len(self.copies()), 1)
 
     def test_no_copy_of_a_valid_or_an_empty_file(self):
+        from ovos_config.models import LocalConf
         for text in ('{"lang": "en-US"}', "// comment\n{}", ""):
             with self.subTest(text=text):
                 self.write(text)
