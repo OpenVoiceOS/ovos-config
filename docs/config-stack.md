@@ -99,7 +99,7 @@ See [Python API](python.md) for each method.
 Two limits apply to a running program. Restart the program to remove both.
 
 - A key that you remove from a file can stay in the merged result.
-- `configuration.patch.clear` does not restore a nested value that a patch changed. See [issue #363](https://github.com/OpenVoiceOS/ovos-config/issues/363).
+- `configuration.patch.clear` and `reset()` can leave a nested value from a patch in place. See [issue #363](https://github.com/OpenVoiceOS/ovos-config/issues/363).
 
 ---
 [← Home](index.md) · [Home](index.md) · [Next →](default-config.md)

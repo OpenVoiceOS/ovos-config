@@ -16,11 +16,11 @@ This page lists the behaviours of a 3.x prerelease that differ from the stable r
 - `runtime.conf` is a layer of its own, above the system file. `protected_keys.assistant` limits it.
 - The user file wins over `/etc/xdg/mycroft/mycroft.conf`. In 2.1.1 the `/etc/xdg` file wins.
 - `reload()` also reads the distribution file.
-- The file watcher also covers `runtime.conf` and files that do not exist yet.
+- The file watcher also covers `runtime.conf`, and files that do not exist yet when their folder exists.
 
 ## Default values
 
-- `websocket.host` is `127.0.0.1`, not `0.0.0.0`. A device on the network cannot connect to the bus until you change it.
+- `gui_websocket.host` is `127.0.0.1`, not `0.0.0.0`. A GUI client on another device cannot connect until you change it. `websocket.host` is `127.0.0.1` in 2.1.1 and in 3.x.
 - The settings of four intent stages have other section names under `intents`:
 
 | Section in 2.1.1 | Section in 3.x |

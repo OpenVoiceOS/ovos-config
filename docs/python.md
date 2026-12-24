@@ -52,7 +52,7 @@ update_assistant_config({"location": {"timezone": {"code": "Europe/Lisbon"}}})
 
 The call reads the file, merges your values into it and writes it. It skips the keys in `system.protected_keys.assistant`.
 
-`update_assistant_config(config, bus)` also sends `configuration.patch`. A program that listens puts the values in its patch layer, and that layer is above the user file. So the value wins over the user file there, until `configuration.patch.clear` or a restart.
+`update_assistant_config(config, bus)` also sends `configuration.patch`. A program that listens puts the values in its patch layer, and that layer is above the user file. So the value wins over the user file in that program. A restart of the program ends this. `configuration.patch.clear` and `reset()` can leave a nested value in place. See [issue #363](https://github.com/OpenVoiceOS/ovos-config/issues/363).
 
 The first load of the assistant layer also takes over a legacy `web_cache.json`. It adds the keys that `runtime.conf` does not have. It then renames the file to `web_cache.json.migrated`.
 
@@ -71,11 +71,18 @@ Configuration.set_config_watcher(on_change)
 
 | Method | What it does |
 | :--- | :--- |
-| `set_config_watcher(callback)` | Watches all files except the default file, and calls `callback` with no argument after a change |
+| `set_config_watcher(callback)` | Watches all files except the default file. It calls `callback` with no argument after a value from one of them changes |
 | `set_config_update_handlers(bus)` | Listens to the bus messages below and starts the file watcher |
 | `deregister_bus()` | Removes the bus listeners |
 | `reload()` | Reads the changed files again |
-| `reset()` | Removes all runtime patches and reads the files again |
+| `reset()` | Empties the patch layer and reads the changed files again |
+
+These limits apply:
+
+- The watcher does not watch a file whose folder does not exist when the watch starts.
+- The watcher does not see a file that a program replaces with a rename. [Issue #374](https://github.com/OpenVoiceOS/ovos-config/issues/374) states this.
+- The removal of a top-level key from a file does not call `callback`.
+- `reset()` can leave a nested value from a patch in place. See [issue #363](https://github.com/OpenVoiceOS/ovos-config/issues/363).
 
 ## Bus messages
 

@@ -46,6 +46,6 @@ python3 docs/check_examples.py              # compares the pages with the code
 - Use `uv`, not `pip`. Give a dependency a floor such as `>=1.2.0a1`, and never install it from git.
 - A regression test fails without the fix and passes with it.
 - Do not edit `ovos_config/version.py`.
-- A preset in `recommends/` holds only the keys that it changes.
-- A preset keeps the key of the role for a wake word, such as `wake_up` or `stop_recording`. A change of language then replaces the entry.
+- Do not copy a whole section of `mycroft.conf` into a preset in `recommends/`. A preset can repeat a default value, so that a change of language replaces the earlier value.
+- A preset keeps the key of the role for a wake word, such as `wake_up` or `stop_recording`. A change of language then replaces the entry. For this reason, the English presets repeat the default `wake_up` and `stop_recording` entries.
 - A behaviour change goes into `docs/prerelease-quirks.md` and the page for its topic.

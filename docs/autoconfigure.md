@@ -75,11 +75,11 @@ A platform preset with an intent pipeline replaces the whole pipeline list.
 
 ## Languages
 
-A language preset sets the wake words. Many of them also set units, time and date formats or an intent model.
+A language preset sets the words that end sleep mode (`wake_up`) and recording mode (`stop_recording`). It does not change the main wake word. Some presets also set units, time and date formats or an intent model.
 
 The command picks the file whose language tag is closest to your code, and letter case does not matter. For example, `an-ES` takes the `arg` files, `eu-ES` takes `eus` and `ar-SA` takes `arb`. A language with no file of its own can take the file of a near variant. For example, `pt-AO` takes the `pt-PT` language preset.
 
-In the table, `-` means that the language has no file of its own in that column.
+In the table, `yes` means that a preset file exists. `-` means that the language has no file of its own in that column. The offline STT and GPU presets of `as-IN` and `ga-IE` name models that cannot serve these languages. See [issue #377](https://github.com/OpenVoiceOS/ovos-config/issues/377).
 
 | Language | Base | Online STT | Offline STT | GPU | Offline voice | Online voice |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

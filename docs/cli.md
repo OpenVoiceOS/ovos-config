@@ -79,7 +79,7 @@ ovos-config telemetry --enable
 ovos-config telemetry --disable
 ```
 
-`--enable` adds `https://metrics.openvoiceos.pt/intents` to `open_data.intent_urls` in your user file. While that list has a URL, `ovos-core` sends each utterance and its intent result to it. The default list is empty, so nothing is sent until you add a server.
+`--enable` adds `https://metrics.openvoiceos.pt/intents` to `open_data.intent_urls` in your user file. While that list has a URL, `ovos-core` sends each utterance that a pipeline stage matches to each URL in the list. The data also holds the intent name, the language, the match data, the pipeline and the `ovos-core` version. The default list is empty, so nothing is sent until you add a server.
 
 Each run of `telemetry` removes the URL `https://metrics.tigregotico.pt/intents` from your file, prints the list and saves the file.
 

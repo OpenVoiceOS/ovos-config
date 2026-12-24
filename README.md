@@ -67,7 +67,7 @@ Ask in the [OpenVoiceOS Matrix room](https://matrix.to/#/#OpenVoiceOS-general:ma
 
 ## Credits
 
-Parts of this library come from Mycroft core. `config.py` and `locations.py` keep the copyright notice of Mycroft AI Inc.
+Parts of this library come from Mycroft core. `config.py`, `locations.py` and `models.py` keep the copyright notice of Mycroft AI Inc.
 
 ## License
 
