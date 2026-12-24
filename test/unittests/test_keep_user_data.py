@@ -66,6 +66,17 @@ class TestStoreOverAnInvalidFile(_TempConfig):
         conf.store()
         self.assertEqual(len(self.copies()), 1)
 
+    def test_a_file_that_is_repaired_after_the_load_keeps_its_settings(self):
+        from ovos_config.models import LocalConf
+        self.write(BROKEN)
+        conf = LocalConf(self.user_conf)
+        conf["lang"] = "pt-PT"
+        self.write('{"lang": "en-US", "tts": {"module": "my-tts"}}')
+        conf.store()
+
+        self.assertEqual(json.loads(self.read()), {"lang": "pt-PT", "tts": {"module": "my-tts"}})
+        self.assertEqual(dict(conf), {"lang": "pt-PT", "tts": {"module": "my-tts"}})
+
     def test_yaml(self):
         from ovos_config.models import LocalConf
         path = join(self.test_dir, "mycroft", "mycroft.yaml")
@@ -76,7 +87,7 @@ class TestStoreOverAnInvalidFile(_TempConfig):
 
     def test_no_copy_of_a_valid_or_an_empty_file(self):
         from ovos_config.models import LocalConf
-        for text in ('{"lang": "en-US"}', "// comment\n{}", ""):
+        for text in ('{"lang": "en-US"}', "// comment\n{}", "// comment\n# comment\n", "\n", ""):
             with self.subTest(text=text):
                 self.write(text)
                 LocalConf(self.user_conf).store()
@@ -84,15 +95,26 @@ class TestStoreOverAnInvalidFile(_TempConfig):
 
 
 class TestCliRefusesAnInvalidFile(_TempConfig):
+    COMMANDS = (("set", "-k", "/lang", "-v", "pt-PT"), ("telemetry", "--enable"),
+                ("autoconfigure", "--lang", "pt-PT", "--online", "--male"))
+
     def test_nothing_is_written(self):
-        for args in (("set", "-k", "/lang", "-v", "pt-PT"), ("telemetry", "--enable"),
-                     ("autoconfigure", "--lang", "pt-PT", "--online", "--male")):
+        for args in self.COMMANDS:
             with self.subTest(command=args[0]):
                 self.write(BROKEN)
                 result = self.run_cli(*args)
                 self.assertEqual(self.read(), BROKEN)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("is not valid", result.stderr)
+
+    def test_a_file_without_content_is_empty(self):
+        for args, key in zip(self.COMMANDS, ("lang", "open_data", "stt")):
+            for text in ("// my settings\n# nothing yet\n", "\n"):
+                with self.subTest(command=args[0], text=text):
+                    self.write(text)
+                    result = self.run_cli(*args)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn(key, json.loads(self.read()))
 
     def test_an_empty_or_a_missing_file_is_no_error(self):
         self.write("")
