@@ -27,7 +27,7 @@ def config(tmp_path, monkeypatch):
         Configuration._invalidate_cache()
 
     for name in ("distribution", "system", "assistant"):
-        monkeypatch.setattr(Configuration, name, LocalConf(None))
+        monkeypatch.setattr(Configuration, name, LocalConf(str(tmp_path / f"no-{name}.json")))
     monkeypatch.setattr(Configuration, "layers", staticmethod(layers), raising=False)
     yield Configuration
     Configuration.reset()
