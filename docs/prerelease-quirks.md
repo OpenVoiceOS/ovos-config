@@ -9,6 +9,8 @@ become the deprecation ledger for the next semver cycle.
 - `LocalConf.store()` copies a file that does not parse to
   `<name>.<time>.invalid` before it writes. The commands `set`, `telemetry`
   and `autoconfigure` refuse such a user config and write nothing.
+- When a file did not parse at the load and is correct at the `store()`, its
+  settings stay, and the settings of the object win over them.
 - `autoconfigure` replaces the `stt` and `tts` sections of the user only when
   there is a recommendation for the language. Without `--male` or `--female`
   the `tts` section stays.

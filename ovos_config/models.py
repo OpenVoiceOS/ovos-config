@@ -15,7 +15,7 @@
 import json
 import os
 import warnings
-from os.path import exists, isfile, getmtime, getsize
+from os.path import exists, isfile, getmtime
 from shutil import copy2
 from time import time
 
@@ -24,7 +24,7 @@ from combo_lock import NamedLock
 from ovos_config._deprecation import NEXT_MAJOR_VERSION
 from ovos_config.locations import USER_CONFIG, DISTRIBUTION_CONFIG, SYSTEM_CONFIG, WEB_CONFIG_CACHE, DEFAULT_CONFIG, ASSISTANT_CONFIG
 
-from ovos_utils.json_helper import load_commented_json, merge_dict
+from ovos_utils.json_helper import load_commented_json, merge_dict, uncomment_json
 from ovos_utils.log import LOG
 
 
@@ -41,6 +41,7 @@ class LocalConf(dict):
         super().__init__(self)
         self.path = path
         self._last_loaded = None
+        self._load_failed = False
         if path:
             self.load_local(path)
 
@@ -73,7 +74,13 @@ class LocalConf(dict):
                 except yaml.YAMLError as e:
                     raise ValueError(f"{path} is not valid YAML") from e
         else:
-            config = load_commented_json(path)
+            try:
+                config = load_commented_json(path)
+            except ValueError:
+                with open(path) as f:
+                    if uncomment_json(f.read()).strip():
+                        raise
+                config = {}  # only comments, or nothing at all
         if config and not isinstance(config, dict):
             raise ValueError(f"{path} does not hold a dictionary")
         return config
@@ -86,7 +93,7 @@ class LocalConf(dict):
         try:
             self._read(path)
         except ValueError:
-            return getsize(path) == 0
+            return False
         return True
 
     def load_local(self, path=None):
@@ -104,6 +111,8 @@ class LocalConf(dict):
             with self.__lock:
                 try:
                     config = self._read(path)
+                    if path == self.path:
+                        self._load_failed = False
                     if config:
                         for key in config:
                             self.__setitem__(key, config[key])
@@ -112,6 +121,8 @@ class LocalConf(dict):
                         LOG.debug(f"Empty config found at: {path}")
                 except Exception as e:
                     LOG.exception(f"Error loading configuration '{path}'")
+                    if path == self.path:
+                        self._load_failed = True
                 if path == self.path and isfile(self.path):
                     self._last_loaded = getmtime(self.path)
         else:
@@ -138,6 +149,12 @@ class LocalConf(dict):
                 backup = f"{path}.{int(time())}.invalid"
                 copy2(path, backup)
                 LOG.error(f"'{path}' is not valid and is written again, its old content is in '{backup}'")
+            elif self._load_failed and path == self.path and isfile(path):
+                # the file was repaired after this object failed to load it
+                for key, value in merge_dict(self._read(path) or {}, self).items():
+                    self[key] = value
+            if path == self.path:
+                self._load_failed = False
             if self._get_file_format(path) == "yaml":
                 with open(path, 'w+', encoding="utf-8") as f:
                     yaml.dump(dict(self), f, allow_unicode=True,
