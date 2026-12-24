@@ -4,6 +4,20 @@ Behavior changes since the last stable release, newest first. This file is
 reset at each stable release; entries that remove or deprecate behavior
 become the deprecation ledger for the next semver cycle.
 
+## 3.9.2a3
+
+- A runtime patch no longer stays in the default layer or the user layer, so
+  `configuration.patch.clear` restores the value of the file.
+- Deprecated: a write into a nested value, such as
+  `Configuration()["intents"]["my_plugin"] = {}`. The write is kept over later
+  merges of the config files, below the values of the user, and the log has one
+  warning for each key path. The next major version loses such a write. Write
+  the whole section through its top key:
+  `config["intents"] = {**config["intents"], "my_plugin": {}}`.
+- A program that holds a nested dictionary (`intents = config["intents"]`) and
+  writes into it after the section has changed can lose that write without a
+  warning. Read the section again before each write.
+
 ## 3.6.0a1
 
 - The default intent pipeline reverts to padatious. `mycroft.conf` lists

@@ -30,6 +30,19 @@ these writes out of the user config means OVOS can never accidentally corrupt or
 overwrite settings the user authored. Use `update_assistant_config(config, bus)`
 to write to it programmatically.
 
+To set a value for the running system only, write the whole section through its
+top key. No file changes, and the other OVOS processes get the value too:
+
+```python
+from ovos_config import Configuration
+
+config = Configuration()
+config["intents"] = {**config["intents"], "my_plugin": {"enabled": True}}
+```
+
+Do not write into a nested value, such as `config["intents"]["my_plugin"] = {}`.
+See [docs/prerelease-quirks.md](docs/prerelease-quirks.md).
+
 > Remote configuration (the old Mycroft Home / `mycroft.ai` backend) has been
 > removed. `RemoteConf` and the `Mycroft*`-prefixed config classes remain as
 > deprecated aliases and will be dropped in a future release.
