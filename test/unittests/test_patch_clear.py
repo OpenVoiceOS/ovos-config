@@ -131,10 +131,10 @@ def test_the_notes_do_not_grow(config):
     config.layers({"s": {}}, {"u": {}})
     for i in range(300):
         send_patch(config, {"s": {f"k{i}": i}, "u": {"x": i}})
-        section = config()["s"]
-        del section[f"k{i}"]
+        # the patch sets its own key again, but not the key of the last round
+        config()["s"].pop(f"k{i - 1}", None)
         change_user_file(config, {"u": {"y": i}})
-        config()
+        assert config()["s"] == {f"k{i}": i}
     assert len(config._replaced_by_patch) <= 2
 
 
