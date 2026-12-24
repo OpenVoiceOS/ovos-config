@@ -16,6 +16,7 @@ import json
 import os
 import warnings
 from os.path import exists, isfile, getmtime
+from shutil import copy2
 from time import time
 
 import yaml
@@ -23,7 +24,7 @@ from combo_lock import NamedLock
 from ovos_config._deprecation import NEXT_MAJOR_VERSION
 from ovos_config.locations import USER_CONFIG, DISTRIBUTION_CONFIG, SYSTEM_CONFIG, WEB_CONFIG_CACHE, DEFAULT_CONFIG, ASSISTANT_CONFIG
 
-from ovos_utils.json_helper import load_commented_json, merge_dict
+from ovos_utils.json_helper import load_commented_json, merge_dict, uncomment_json
 from ovos_utils.log import LOG
 
 
@@ -40,6 +41,7 @@ class LocalConf(dict):
         super().__init__(self)
         self.path = path
         self._last_loaded = None
+        self._load_failed = False
         if path:
             self.load_local(path)
 
@@ -63,6 +65,37 @@ class LocalConf(dict):
         else:
             return "json"
 
+    def _read(self, path):
+        """Parse a config file. Raises ValueError when it holds no dictionary."""
+        if self._get_file_format(path) == "yaml":
+            with open(path, encoding="utf-8") as f:
+                try:
+                    config = yaml.safe_load(f)
+                except yaml.YAMLError as e:
+                    raise ValueError(f"{path} is not valid YAML") from e
+        else:
+            try:
+                config = load_commented_json(path)
+            except ValueError:
+                with open(path) as f:
+                    if uncomment_json(f.read()).strip():
+                        raise
+                config = {}  # only comments, or nothing at all
+        if config and not isinstance(config, dict):
+            raise ValueError(f"{path} does not hold a dictionary")
+        return config
+
+    def is_valid(self, path=None):
+        """False when the file has content that can not be loaded."""
+        path = path or self.path
+        if not isfile(path):
+            return True
+        try:
+            self._read(path)
+        except ValueError:
+            return False
+        return True
+
     def load_local(self, path=None):
         """
         Load local json file into self.
@@ -77,11 +110,9 @@ class LocalConf(dict):
         if exists(path) and isfile(path):
             with self.__lock:
                 try:
-                    if self._get_file_format(path) == "yaml":
-                        with open(path, encoding="utf-8") as f:
-                            config = yaml.safe_load(f)
-                    else:
-                        config = load_commented_json(path)
+                    config = self._read(path)
+                    if path == self.path:
+                        self._load_failed = False
                     if config:
                         for key in config:
                             self.__setitem__(key, config[key])
@@ -90,6 +121,8 @@ class LocalConf(dict):
                         LOG.debug(f"Empty config found at: {path}")
                 except Exception as e:
                     LOG.exception(f"Error loading configuration '{path}'")
+                    if path == self.path:
+                        self._load_failed = True
                 if path == self.path and isfile(self.path):
                     self._last_loaded = getmtime(self.path)
         else:
@@ -105,11 +138,23 @@ class LocalConf(dict):
         self.load_local(self.path)
 
     def store(self, path=None):
+        """Write the config to a file. A file that does not parse is copied first,
+        because this object does not have the settings in it."""
         path = path or self.path
         if not path:
             LOG.error("in memory configuration, no save location")
             return
         with self.__lock:
+            if not self.is_valid(path):
+                backup = f"{path}.{int(time())}.invalid"
+                copy2(path, backup)
+                LOG.error(f"'{path}' is not valid and is written again, its old content is in '{backup}'")
+            elif self._load_failed and path == self.path and isfile(path):
+                # the file was repaired after this object failed to load it
+                for key, value in merge_dict(self._read(path) or {}, self).items():
+                    self[key] = value
+            if path == self.path:
+                self._load_failed = False
             if self._get_file_format(path) == "yaml":
                 with open(path, 'w+', encoding="utf-8") as f:
                     yaml.dump(dict(self), f, allow_unicode=True,

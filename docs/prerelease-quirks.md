@@ -4,6 +4,19 @@ Behavior changes since the last stable release, newest first. This file is
 reset at each stable release; entries that remove or deprecate behavior
 become the deprecation ledger for the next semver cycle.
 
+## 3.9.2a3
+
+- `LocalConf.store()` copies a file that does not parse to
+  `<name>.<time>.invalid` before it writes. The commands `set`, `telemetry`
+  and `autoconfigure` refuse such a user config and write nothing.
+- When a file did not parse at the load and is correct at the `store()`, its
+  settings stay, and the settings of the object win over them.
+- `autoconfigure` replaces the `stt` and `tts` sections of the user only when
+  there is a recommendation for the language. Without `--male` or `--female`
+  the `tts` section stays.
+- `set` on a list that the user config does not have adds to the list in use.
+  It wrote a list with only the new item.
+
 ## 3.6.0a1
 
 - The default intent pipeline reverts to padatious. `mycroft.conf` lists
