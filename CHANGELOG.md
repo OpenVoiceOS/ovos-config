@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.9.3a1](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.3a1) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.2a2...3.9.3a1)
+
+**Merged pull requests:**
+
+- fix: load the fp32 files of the Portuguese GPU model [\#376](https://github.com/OpenVoiceOS/ovos-config/pull/376) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.9.2a2](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.2a2) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.2a1...3.9.2a2)
@@ -350,10 +358,6 @@
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.3.0a1...2.3.1a1)
 
-**Merged pull requests:**
-
-- fix:pipeline\_config [\#264](https://github.com/OpenVoiceOS/ovos-config/pull/264) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.3.0a1](https://github.com/OpenVoiceOS/ovos-config/tree/2.3.0a1) (2026-06-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.2.0a1...2.3.0a1)
@@ -377,10 +381,6 @@
 ## [2.1.4a7](https://github.com/OpenVoiceOS/ovos-config/tree/2.1.4a7) (2025-12-19)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.1.4a6...2.1.4a7)
-
-**Merged pull requests:**
-
-- chore\(deps\): update pilosus/action-pip-license-checker action to v3 [\#263](https://github.com/OpenVoiceOS/ovos-config/pull/263) ([renovate[bot]](https://github.com/apps/renovate))
 
 ## [2.1.4a6](https://github.com/OpenVoiceOS/ovos-config/tree/2.1.4a6) (2025-12-19)
 
@@ -516,15 +516,15 @@
 
 ## [1.0.4](https://github.com/OpenVoiceOS/ovos-config/tree/1.0.4) (2025-03-19)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/1.0.4a3...1.0.4)
-
-## [1.0.4a3](https://github.com/OpenVoiceOS/ovos-config/tree/1.0.4a3) (2025-03-19)
-
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/1.0.4a2...1.0.4a3)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/1.0.4a2...1.0.4)
 
 ## [1.0.4a2](https://github.com/OpenVoiceOS/ovos-config/tree/1.0.4a2) (2025-03-19)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/1.0.4a1...1.0.4a2)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/1.0.4a3...1.0.4a2)
+
+## [1.0.4a3](https://github.com/OpenVoiceOS/ovos-config/tree/1.0.4a3) (2025-03-19)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/1.0.4a1...1.0.4a3)
 
 ## [1.0.4a1](https://github.com/OpenVoiceOS/ovos-config/tree/1.0.4a1) (2025-03-19)
 
