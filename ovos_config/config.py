@@ -332,14 +332,13 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
                 continue
             protection = protected_assistant if is_assistant else \
                 protected_user if is_user else []
-            if protection:
-                # filter a COPY: hiding a protected key from the merged view
-                # must not mutate the layer object itself, or a later
-                # cfg.store() (eg. update_assistant_config) would persist the
-                # deletion to disk
-                cfg = deepcopy(dict(cfg))
-                for key in protection:
-                    flattened_delete(cfg, key)
+            # merge a COPY: merge_dict puts nested values into base by
+            # reference and writes later layers into them, and a protected key
+            # is deleted here. Neither may change the layer object, or a later
+            # cfg.store() would write that change to disk
+            cfg = deepcopy(dict(cfg))
+            for key in protection:
+                flattened_delete(cfg, key)
             merge_dict(base, cfg)
         return base
 
