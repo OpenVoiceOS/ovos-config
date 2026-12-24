@@ -336,7 +336,7 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
             # reference and writes later layers into them, and a protected key
             # is deleted here. Neither may change the layer object, or a later
             # cfg.store() would write that change to disk
-            cfg = deepcopy(dict(cfg))
+            cfg = _copy_dicts(cfg)
             for key in protection:
                 flattened_delete(cfg, key)
             merge_dict(base, cfg)
@@ -473,6 +473,12 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
         """Drop the memoized merged config and reload from disk."""
         Configuration._invalidate_cache()
         Configuration.updated(message)
+
+
+def _copy_dicts(d: dict) -> dict:
+    """Copy ``d`` and every dict in it. Lists and other values are shared."""
+    return {k: _copy_dicts(v) if isinstance(v, dict) else v
+            for k, v in d.items()}
 
 
 def _has_flattened_key(d: dict, key: str, separator: str = ":") -> bool:
