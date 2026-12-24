@@ -13,6 +13,7 @@
 # limitations under the License.
 #
 import json
+import threading
 import warnings
 from copy import deepcopy
 from typing import Optional
@@ -24,6 +25,9 @@ from ovos_config._deprecation import NEXT_MAJOR_VERSION
 
 # sentinel to distinguish "not passed" from an explicit falsy value
 _unset = object()
+
+# the value of a key that does not exist
+_absent = object()
 
 from ovos_utils.file_utils import FileWatcher
 from ovos_utils.json_helper import flattened_delete, merge_dict
@@ -79,6 +83,11 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
     # unchanged -- a mutation that lands mid-merge would otherwise let the
     # finished (stale) merge repopulate the memo.
     _cache_generation = 0
+    # The merge writes later layers into the nested dicts of earlier ones, and
+    # programs hold those dicts. This is what the runtime patch replaced in
+    # them: key path -> (dict, value before, patched value).
+    _replaced_by_patch = {}
+    _merge_lock = threading.RLock()
 
     def __init__(self):
         super().__init__(**self.load_all_configs())
@@ -216,8 +225,7 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
         """
         Remove any configuration patches and reload configuration
         """
-        Configuration.__patch = {}
-        Configuration._invalidate_cache()
+        Configuration._clear_patch()
         Configuration.reload()
 
     @staticmethod
@@ -265,7 +273,6 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
         # the documented read-only contract); the dict methods above use the
         # identity-returning _merged() internally.
         custom_constraints = system_constraints is not None
-        generation = Configuration._cache_generation
         if not custom_constraints:
             cached = Configuration._merged()
             if cached is not None:
@@ -277,27 +284,47 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
                              Configuration.get_system_constraints()
         skip_user = system_constraints.get("disable_user_config", False)
 
-        configs = [Configuration.default, Configuration.distribution, Configuration.system, Configuration.assistant]
-        if not skip_user:
-            configs += Configuration.xdg_configs
+        with Configuration._merge_lock:
+            generation = Configuration._cache_generation
+            configs = [Configuration.default, Configuration.distribution, Configuration.system, Configuration.assistant]
+            if not skip_user:
+                configs += Configuration.xdg_configs
 
-        # runtime patches by skills / bus events
-        configs.append(Configuration.__patch)
+            # runtime patches by skills / bus events
+            configs.append(Configuration.__patch)
 
-        # Merge all configs into one
-        merged = Configuration.filter_and_merge(configs)
-        if not custom_constraints:
+            # Merge all configs into one
+            merged = Configuration.filter_and_merge(
+                configs, Configuration._replaced_by_patch)
+            if custom_constraints:
+                return merged
             Configuration._publish_cache(merged, generation)
-            # same copy-on-return as the hit path: the published memo must
-            # never be handed to a caller that could mutate it
-            return dict(merged)
-        return merged
+        # same copy-on-return as the hit path: the published memo must
+        # never be handed to a caller that could mutate it
+        return dict(merged)
 
     @staticmethod
-    def filter_and_merge(configs) -> dict:
+    def _clear_patch() -> None:
+        """Drop the runtime patch, and undo it in the config layers."""
+        with Configuration._merge_lock:
+            Configuration.__patch = {}
+            replaced = Configuration._replaced_by_patch
+            _drop_overwritten(replaced)
+            for path, (section, before, _) in replaced.items():
+                if before is _absent:
+                    del section[path[-1]]
+                else:
+                    section[path[-1]] = before
+            replaced.clear()
+            Configuration._invalidate_cache()
+
+    @staticmethod
+    def filter_and_merge(configs, replaced: Optional[dict] = None) -> dict:
         """
         Build and return a configuration dict based on configuration files
         @param configs: List of Configuration objects to load
+        @param replaced: gets the values that the last config replaced in the
+            nested dicts of the others, see ``_replaced_by_patch``
         @return: dict Configuration, built from `configs`
         """
         # ensure type
@@ -319,6 +346,7 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
         # Merge all configs into one
         base = {}
         for cfg in configs:
+            is_patch = replaced is not None and cfg is configs[-1]
             # the assistant layer (runtime.conf) has its own protection list,
             # separate from "user": protected_keys.user / disable_user_config
             # no longer apply to it. everything else -- including the
@@ -340,7 +368,11 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
                 cfg = deepcopy(dict(cfg))
                 for key in protection:
                     flattened_delete(cfg, key)
-            merge_dict(base, cfg)
+            if is_patch:
+                _drop_overwritten(replaced)
+                _merge_and_note(base, cfg, replaced)
+            else:
+                merge_dict(base, cfg)
         return base
 
     @staticmethod
@@ -465,8 +497,7 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
             message: Messagebus message should contain a config
                      in the data payload.
         """
-        Configuration.__patch = {}
-        Configuration._invalidate_cache()
+        Configuration._clear_patch()
 
     # Backwards compat methods
     @staticmethod
@@ -474,6 +505,28 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
         """Drop the memoized merged config and reload from disk."""
         Configuration._invalidate_cache()
         Configuration.updated(message)
+
+
+def _drop_overwritten(replaced: dict) -> None:
+    """Forget each patched value that another value has replaced."""
+    for path, (section, _, patched) in list(replaced.items()):
+        if section.get(path[-1], _absent) != patched:
+            del replaced[path]
+
+
+def _merge_and_note(base: dict, delta: dict, replaced: dict, path: tuple = ()) -> None:
+    """merge_dict() that notes what it replaces in the nested dicts."""
+    for key, value in delta.items():
+        before = base.get(key, _absent)
+        here = path + (key,)
+        if isinstance(value, dict) and isinstance(before, dict):
+            _merge_and_note(before, value, replaced, here)
+        elif before is not value:
+            if path:  # base itself is new in each merge
+                section, first, _ = replaced.get(here, (None, None, None))
+                # a second patch of the same key: the first value counts
+                replaced[here] = (base, first if section is base else before, value)
+            base[key] = value
 
 
 def _has_flattened_key(d: dict, key: str, separator: str = ":") -> bool:
