@@ -13,9 +13,7 @@
 # limitations under the License.
 #
 import json
-import threading
 import warnings
-from collections import deque
 from copy import deepcopy
 from typing import Optional
 
@@ -26,9 +24,6 @@ from ovos_config._deprecation import NEXT_MAJOR_VERSION
 
 # sentinel to distinguish "not passed" from an explicit falsy value
 _unset = object()
-
-# a key that a nested write deleted, or that did not exist before the write
-_absent = object()
 
 from ovos_utils.file_utils import FileWatcher
 from ovos_utils.json_helper import flattened_delete, merge_dict
@@ -52,10 +47,6 @@ class _ConfigurationMeta(type):
             super().__setattr__("_merged_cache", None)
             super().__setattr__("_cache_generation",
                                 cls.__dict__.get("_cache_generation", 0) + 1)
-        if name == "default":
-            # nested writes belong to the layers that they were made on
-            cls._nested_writes.clear()
-            cls._handed_out.clear()
 
 
 class Configuration(dict, metaclass=_ConfigurationMeta):
@@ -88,13 +79,6 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
     # unchanged -- a mutation that lands mid-merge would otherwise let the
     # finished (stale) merge repopulate the memo.
     _cache_generation = 0
-    # A program may write into a nested value of a merged result. Such a write
-    # is found when the next merge compares the last results with their clean
-    # copies, and it is applied to that merge.
-    _merge_lock = threading.RLock()
-    _handed_out = deque(maxlen=3)  # (merged result, clean copy), oldest first
-    _nested_writes = {}  # key path -> (value before the write, written value)
-    _warned_paths = set()
 
     def __init__(self):
         super().__init__(**self.load_all_configs())
@@ -281,105 +265,39 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
         # the documented read-only contract); the dict methods above use the
         # identity-returning _merged() internally.
         custom_constraints = system_constraints is not None
+        generation = Configuration._cache_generation
         if not custom_constraints:
             cached = Configuration._merged()
             if cached is not None:
                 return dict(cached)
 
-        with Configuration._merge_lock:
-            paths = Configuration._collect_nested_writes()
-            generation = Configuration._cache_generation
+        # system administrators can define different constraints in how
+        # configurations are loaded
+        system_constraints = system_constraints or \
+                             Configuration.get_system_constraints()
+        skip_user = system_constraints.get("disable_user_config", False)
 
-            # system administrators can define different constraints in how
-            # configurations are loaded
-            system_constraints = system_constraints or \
-                                 Configuration.get_system_constraints()
-            skip_user = system_constraints.get("disable_user_config", False)
+        configs = [Configuration.default, Configuration.distribution, Configuration.system, Configuration.assistant]
+        if not skip_user:
+            configs += Configuration.xdg_configs
 
-            configs = [Configuration.default, Configuration.distribution, Configuration.system, Configuration.assistant]
-            if not skip_user:
-                configs += Configuration.xdg_configs
+        # runtime patches by skills / bus events
+        configs.append(Configuration.__patch)
 
-            # runtime patches by skills / bus events
-            configs.append(Configuration.__patch)
-
-            # Merge all configs into one
-            merged = Configuration.filter_and_merge(
-                configs, Configuration._nested_writes)
-            Configuration._hand_out(merged)
-            if not custom_constraints:
-                Configuration._publish_cache(merged, generation)
-
-            # another thread may have written while the layers were merged
-            late = Configuration._collect_nested_writes()
-            if late:
-                Configuration._invalidate_cache()
-
-        for path in paths + late:
-            if path not in Configuration._warned_paths:
-                Configuration._warned_paths.add(path)
-                LOG.warning(
-                    f"A program wrote into a nested value of Configuration(): "
-                    f"{':'.join(map(str, path))}. Such a write is lost from "
-                    f"version {NEXT_MAJOR_VERSION} on. Write the whole section "
-                    f"instead: config['{path[0]}'] = "
-                    f"{{**config['{path[0]}'], ...}}")
-        # the published memo must never be handed to a caller that could
-        # mutate it
-        return dict(merged)
+        # Merge all configs into one
+        merged = Configuration.filter_and_merge(configs)
+        if not custom_constraints:
+            Configuration._publish_cache(merged, generation)
+            # same copy-on-return as the hit path: the published memo must
+            # never be handed to a caller that could mutate it
+            return dict(merged)
+        return merged
 
     @staticmethod
-    def _hand_out(merged: dict) -> None:
-        """Remember a merged result, to find later writes into it.
-
-        A section that did not change stays the same object, so a program that
-        holds it still writes into the current result.
-        """
-        handed_out = Configuration._handed_out
-        last, last_clean = handed_out[-1] if handed_out else ({}, {})
-        clean = {}
-        changed = len(merged) != len(last_clean)
-        for key, value in merged.items():
-            if key in last and last_clean.get(key, _absent) == value:
-                merged[key], clean[key] = last[key], last_clean[key]
-            else:
-                clean[key] = _copy_containers(value)
-                changed = True
-        if not changed:
-            handed_out.pop()
-        handed_out.append((merged, clean))
-
-    @staticmethod
-    def _collect_nested_writes() -> list:
-        """Move new writes into merged results to ``_nested_writes``.
-
-        Returns:
-            the key paths of the new writes
-        """
-        writes = Configuration._nested_writes
-        paths = []
-        for merged, clean in list(Configuration._handed_out):
-            if merged == clean:
-                continue
-            for path, old, new in list(_differences(merged, clean)):
-                new = _copy_containers(new)
-                known_old, known_new = writes.get(path, (_absent, _absent))
-                if path in writes and known_new == old:
-                    old = known_old
-                writes[path] = (old, new)
-                for other in list(writes):
-                    if len(other) > len(path) and other[:len(path)] == path:
-                        del writes[other]
-                _write_key(_section_at(clean, path), path[-1], new)
-                paths.append(path)
-        return paths
-
-    @staticmethod
-    def filter_and_merge(configs, nested_writes: Optional[dict] = None) -> dict:
+    def filter_and_merge(configs) -> dict:
         """
         Build and return a configuration dict based on configuration files
         @param configs: List of Configuration objects to load
-        @param nested_writes: writes of programs into earlier results
         @return: dict Configuration, built from `configs`
         """
         # ensure type
@@ -400,8 +318,6 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
 
         # Merge all configs into one
         base = {}
-        pending = [(path, old, new)
-                   for path, (old, new) in list((nested_writes or {}).items())]
         for cfg in configs:
             # the assistant layer (runtime.conf) has its own protection list,
             # separate from "user": protected_keys.user / disable_user_config
@@ -416,18 +332,15 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
                 continue
             protection = protected_assistant if is_assistant else \
                 protected_user if is_user else []
-            # merge a COPY: merge_dict puts nested values into base by
-            # reference and writes later layers into them, and a protected key
-            # is deleted here. Neither may change the layer object, or a later
-            # cfg.store() would write that change to disk
-            cfg = _copy_containers(dict(cfg))
-            for key in protection:
-                flattened_delete(cfg, key)
+            if protection:
+                # filter a COPY: hiding a protected key from the merged view
+                # must not mutate the layer object itself, or a later
+                # cfg.store() (eg. update_assistant_config) would persist the
+                # deletion to disk
+                cfg = deepcopy(dict(cfg))
+                for key in protection:
+                    flattened_delete(cfg, key)
             merge_dict(base, cfg)
-            # a nested write goes into the first layer that has its section,
-            # so a value of a later layer wins over it
-            pending = [write for write in pending
-                       if not _apply_nested_write(base, *write)]
         return base
 
     @staticmethod
@@ -561,64 +474,6 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
         """Drop the memoized merged config and reload from disk."""
         Configuration._invalidate_cache()
         Configuration.updated(message)
-
-
-def _copy_containers(value):
-    """Copy a value and every dict and list in it."""
-    if isinstance(value, dict):
-        # list(): another thread may write into value at the same time
-        return {k: _copy_containers(v) if isinstance(v, (dict, list)) else v
-                for k, v in list(value.items())}
-    if isinstance(value, list):
-        return [_copy_containers(v) if isinstance(v, (dict, list)) else v
-                for v in value]
-    return value
-
-
-def _differences(live: dict, clean: dict, path: tuple = ()):
-    """Yield (key path, clean value, live value) for each key that differs."""
-    # list(): another thread may write into live at the same time
-    items = list(live.items())
-    for key, new in items:
-        old = clean.get(key, _absent)
-        if isinstance(new, dict) and isinstance(old, dict):
-            yield from _differences(new, old, path + (key,))
-        elif new is not old and new != old:
-            yield path + (key,), old, new
-    keys = {key for key, _ in items}
-    for key, old in list(clean.items()):
-        if key not in keys:
-            yield path + (key,), old, _absent
-
-
-def _section_at(base: dict, path: tuple) -> Optional[dict]:
-    """The dict that holds the last key of a path, or None."""
-    for key in path[:-1]:
-        base = base.get(key)
-        if not isinstance(base, dict):
-            return None
-    return base
-
-
-def _write_key(section: dict, key, value) -> None:
-    if value is _absent:
-        section.pop(key, None)
-    else:
-        section[key] = _copy_containers(value)
-
-
-def _apply_nested_write(base: dict, path: tuple, old, new) -> bool:
-    """Apply a nested write to a merge. False if its section does not exist yet.
-
-    When a config file has another value than before the write, the value of the
-    file counts.
-    """
-    section = _section_at(base, path)
-    if section is None:
-        return False
-    if isinstance(old, dict) or section.get(path[-1], _absent) == old:
-        _write_key(section, path[-1], new)
-    return True
 
 
 def _has_flattened_key(d: dict, key: str, separator: str = ":") -> bool:
