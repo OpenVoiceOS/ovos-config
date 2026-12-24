@@ -201,3 +201,36 @@ class TestCliTelemetry(TestCase):
         self.assertIn("https://example.com/other", urls)
         # New endpoint should be added
         self.assertIn("https://metrics.openvoiceos.pt/intents", urls)
+
+
+class TestAutoconfigureGpuPortuguese(TestCase):
+    """The Portuguese GPU model has fp32 files only, and the offline tier
+    that `--gpu` merges first sets `quantization` to int8."""
+
+    def setUp(self):
+        self.test_dir = tempfile.mkdtemp(prefix="ovos-config-cli-test-")
+        self.addCleanup(shutil.rmtree, self.test_dir, ignore_errors=True)
+
+    def _stt(self, lang):
+        env = dict(os.environ)
+        env["XDG_CONFIG_HOME"] = self.test_dir
+        result = subprocess.run(
+            [sys.executable, "-c", _RUN_CLI, "autoconfigure", "--lang", lang, "--gpu"],
+            env=env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with open(join(self.test_dir, "mycroft", "mycroft.conf")) as f:
+            return json.load(f)["stt"]["ovos-stt-plugin-onnx-asr"]
+
+    def test_portuguese_gpu_model_loads_its_fp32_files(self):
+        for lang in ("pt-BR", "pt-PT"):
+            with self.subTest(lang=lang):
+                self.assertEqual(self._stt(lang), {
+                    "model": "OpenVoiceOS/whisper-large-v3-pt-onnx",
+                    "quantization": None,
+                    "use_cuda": True})
+
+    def test_a_gpu_model_with_int8_files_keeps_int8(self):
+        self.assertEqual(self._stt("en-US"), {
+            "model": "nemo-canary-1b-v2",
+            "quantization": "int8",
+            "use_cuda": True})
