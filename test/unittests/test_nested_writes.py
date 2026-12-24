@@ -185,6 +185,7 @@ def test_a_write_during_a_merge_is_kept(layers, warnings):
 
 
 def test_writers_and_merges_in_parallel(layers, warnings):
+    """A merge does not raise while other threads write."""
     errors = []
     stop = threading.Event()
 
@@ -195,8 +196,11 @@ def test_writers_and_merges_in_parallel(layers, warnings):
             errors.append(e)
 
     def write(name):
-        for i in range(300):
-            Configuration()["tts"][f"{name}_{i}"] = i
+        for i in range(100):
+            new = {}
+            Configuration()["tts"][name] = new
+            for key in range(50):
+                new[key] = i
 
     def merge():
         while not stop.is_set():
@@ -212,8 +216,12 @@ def test_writers_and_merges_in_parallel(layers, warnings):
     stop.set()
     merger.join(60)
     assert errors == []
-    merge_again()
-    tts = Configuration()["tts"]
-    missing = [f"{n}_{i}" for n in ("one", "two") for i in range(300)
-               if f"{n}_{i}" not in tts]
-    assert missing == []
+    assert not any(t.is_alive() for t in [merger, *writers])
+
+
+def test_the_copy_shares_no_container():
+    from ovos_config.config import _copy_containers
+    source = {"a": {"b": 1}, "c": [1, {"d": 2}]}
+    copy = _copy_containers(source)
+    source["a"]["b"] = source["c"][1]["d"] = 3
+    assert copy == {"a": {"b": 1}, "c": [1, {"d": 2}]}

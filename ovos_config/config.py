@@ -566,8 +566,9 @@ class Configuration(dict, metaclass=_ConfigurationMeta):
 def _copy_containers(value):
     """Copy a value and every dict and list in it."""
     if isinstance(value, dict):
+        # list(): another thread may write into value at the same time
         return {k: _copy_containers(v) if isinstance(v, (dict, list)) else v
-                for k, v in value.items()}
+                for k, v in list(value.items())}
     if isinstance(value, list):
         return [_copy_containers(v) if isinstance(v, (dict, list)) else v
                 for v in value]
