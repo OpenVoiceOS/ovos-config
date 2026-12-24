@@ -95,7 +95,7 @@ class TestStoreOverAnInvalidFile(_TempConfig):
 
 
 class TestCliRefusesAnInvalidFile(_TempConfig):
-    COMMANDS = (("set", "-k", "/lang", "-v", "pt-PT"), ("telemetry", "--enable"),
+    COMMANDS = (("set", "-k", "/system_unit", "-v", "imperial"), ("telemetry", "--enable"),
                 ("autoconfigure", "--lang", "pt-PT", "--online", "--male"))
 
     def test_nothing_is_written(self):
@@ -108,7 +108,7 @@ class TestCliRefusesAnInvalidFile(_TempConfig):
                 self.assertIn("is not valid", result.stderr)
 
     def test_a_file_without_content_is_empty(self):
-        for args, key in zip(self.COMMANDS, ("lang", "open_data", "stt")):
+        for args, key in zip(self.COMMANDS, ("system_unit", "open_data", "stt")):
             for text in ("// my settings\n# nothing yet\n", "\n"):
                 with self.subTest(command=args[0], text=text):
                     self.write(text)
