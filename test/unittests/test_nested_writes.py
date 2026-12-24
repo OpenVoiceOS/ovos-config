@@ -24,6 +24,7 @@ def layers(monkeypatch):
     for name in ("distribution", "system", "assistant"):
         monkeypatch.setattr(Configuration, name, _layer({}))
     monkeypatch.setattr(Configuration, "xdg_configs", [user])
+    monkeypatch.setattr(Configuration, "_warned_paths", set())
     monkeypatch.setattr(Configuration, "default", default)
     Configuration.patch_clear(None)
     yield default, user
