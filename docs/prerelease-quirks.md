@@ -34,6 +34,8 @@ This page lists the behaviours of a 3.x prerelease that differ from the stable r
 - `hey_mycroft` uses `ovos-ww-plugin-precise-onnx`, with `wakeforge` and `vosk` fallbacks. There are no PocketSphinx wake word entries.
 - `wake_up` uses `ovos-ww-plugin-wakeforge`, and there is a `stop_recording` stop word.
 - The utterance transformer for cancel commands is `ovos-utterance-cancel-plugin`.
+- `listener.vad_pre_wake_enabled` is `true`. `ovos-dinkum-listener` then looks for the wake word only after voice activity detection finds speech. 2.1.1 does not set this key, and the listener then uses `false`.
+- There is a `typed_slots_transformers` section, with `ovos-typed-slots-transformer`.
 
 ## Command line
 

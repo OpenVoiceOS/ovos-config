@@ -96,10 +96,11 @@ A program reads the files at import and keeps the merged result. To get later ch
 
 See [Python API](python.md) for each method.
 
-Two limits apply to a running program. Restart the program to remove both.
+These limits apply to a running program. A restart removes the first two.
 
 - A key that you remove from a file can stay in the merged result.
 - `configuration.patch.clear` and `reset()` can leave a nested value from a patch in place. See [issue #363](https://github.com/OpenVoiceOS/ovos-config/issues/363).
+- The file watcher reports no change on macOS. See [issue #120](https://github.com/OpenVoiceOS/ovos-config/issues/120).
 
 ---
 [← Home](index.md) · [Home](index.md) · [Next →](default-config.md)

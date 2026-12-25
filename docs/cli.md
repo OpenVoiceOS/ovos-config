@@ -72,6 +72,8 @@ ovos-config show -u --section base
 
 `show` prints a table of the merged configuration, or of one file with `-u`, `-s` or `-a`. `--section` accepts a section name of the merged configuration. The name `base` gives the values that are not in a section.
 
+With `-s`, a nested section of the system file can also show values of a higher layer. See [issue #378](https://github.com/OpenVoiceOS/ovos-config/issues/378).
+
 ## telemetry
 
 ```bash

@@ -36,7 +36,7 @@ config = Configuration()
 config["tts"] = {**config["tts"], "module": "ovos-tts-plugin-phoonnx"}
 ```
 
-When a bus is connected, the assignment also sends `configuration.patch` to the other programs. `config.update()` sets the value only in this program. A second patch of the same top-level key replaces the first.
+When a bus is connected, the assignment also sends `configuration.patch` to the other programs. `config.update()` sets the value only in this program. A second patch of the same top-level key replaces the first in the patch layer. A nested value that only the first patch sets can stay in the merged result. See [issue #363](https://github.com/OpenVoiceOS/ovos-config/issues/363).
 
 You cannot delete a key. `pop(key)` sets the runtime value to `None`.
 
@@ -79,6 +79,7 @@ Configuration.set_config_watcher(on_change)
 
 These limits apply:
 
+- The watcher reports no change on macOS. Call `reload()` there. See [issue #120](https://github.com/OpenVoiceOS/ovos-config/issues/120).
 - The watcher does not watch a file whose folder does not exist when the watch starts.
 - The watcher does not see a file that a program replaces with a rename. [Issue #374](https://github.com/OpenVoiceOS/ovos-config/issues/374) states this.
 - The removal of a top-level key from a file does not call `callback`.
