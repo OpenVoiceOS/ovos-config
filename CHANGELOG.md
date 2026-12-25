@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.9.3a2](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.3a2) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.3a1...3.9.3a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#380](https://github.com/OpenVoiceOS/ovos-config/pull/380) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.9.3a1](https://github.com/OpenVoiceOS/ovos-config/tree/3.9.3a1) (2026-12-24)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/3.9.2a2...3.9.3a1)
@@ -369,10 +377,6 @@
 ## [2.2.0a1](https://github.com/OpenVoiceOS/ovos-config/tree/2.2.0a1) (2026-06-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-config/compare/2.1.4a7...2.2.0a1)
-
-**Closed issues:**
-
-- Autoconfig local with gpu offline fails to load whisper model [\#266](https://github.com/OpenVoiceOS/ovos-config/issues/266)
 
 **Merged pull requests:**
 
