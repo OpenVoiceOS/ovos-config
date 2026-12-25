@@ -40,14 +40,14 @@ ovos-config autoconfigure --lang en-US --platform rpi4
 2. It removes your `tts` and `stt` settings.
 3. It merges the presets into your file: language, platform, speech-to-text, voice and GPU. A preset value replaces your value.
 4. It sets `lang` to the standard form of your code.
-5. When `ovos-plugin-manager` is installed, it lists the speech plugins. It warns when a plugin that your file names is missing.
-6. It saves your file, without its comments, and prints the result.
+5. When `ovos-plugin-manager` is installed, it lists the speech plugins. It warns when the plugin in `stt.module` or `tts.module` is missing.
+6. It saves your file, without its comments. It prints only the language, `tts`, `stt`, unit and format settings.
 
 When a part has no preset for the language, the command prints `ERROR: <part> not available for <lang>` and continues.
 
 ## Engines
 
-The command does not install plugins. Install the plugins that your result names.
+The command does not install plugins. Install the plugins that your user file names, also the wake word plugins in `hotwords`.
 
 | Preset | Plugin in `recommends/` |
 | :--- | :--- |
@@ -79,7 +79,7 @@ A language preset sets the words that end sleep mode (`wake_up`) and recording m
 
 The command picks the file whose language tag is closest to your code, and letter case does not matter. For example, `an-ES` takes the `arg` files, `eu-ES` takes `eus` and `ar-SA` takes `arb`. A language with no file of its own can take the file of a near variant. For example, `pt-AO` takes the `pt-PT` language preset.
 
-In the table, `yes` means that a preset file exists. `-` means that the language has no file of its own in that column. The offline STT and GPU presets of `as-IN` and `ga-IE` name models that cannot serve these languages. See [issue #377](https://github.com/OpenVoiceOS/ovos-config/issues/377).
+In the table, `yes` means that a preset file exists. `-` means that the language has no file of its own in that column. The GPU presets of `as-IN` and `ga-IE` name models that cannot serve these languages. See [issue #377](https://github.com/OpenVoiceOS/ovos-config/issues/377). The offline STT presets of these languages name the same models.
 
 | Language | Base | Online STT | Offline STT | GPU | Offline voice | Online voice |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

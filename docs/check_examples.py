@@ -216,7 +216,6 @@ def check_deprecated():
             elif isinstance(node, ast.FunctionDef):
                 body = ast.unparse(node)
                 doc = (ast.get_docstring(node) or "").upper()
-                # a warning about an argument alone does not deprecate the function
                 if ("DeprecationWarning" in body or doc.startswith("DEPRECATED")
                         or "BACKWARDS COMPAT: LOGS WARNING" in doc):
                     source.add(node.name)

@@ -1,7 +1,7 @@
 # Prerelease quirks
 <!-- agent-hint
 covers: the behaviours of a 3.x prerelease that differ from the stable 2.1.1 release
-source: ovos_config/config.py, ovos_config/locations.py, ovos_config/__main__.py, ovos_config/mycroft.conf
+source: ovos_config/config.py, ovos_config/locations.py, ovos_config/locale.py, ovos_config/__main__.py, ovos_config/mycroft.conf
 generated: no
 verify: python3 docs/check_examples.py
 see: config-stack.md, python.md
@@ -42,6 +42,14 @@ This page lists the behaviours of a 3.x prerelease that differ from the stable r
 - `ovos-config show --assistant` exists, and `ovos-config show --remote` does not.
 - `ovos-config telemetry` uses `https://metrics.openvoiceos.pt/intents` and removes the `metrics.tigregotico.pt` URL.
 - `autoconfigure` picks a preset file by language distance. It accepts the platform `termux` and refuses an empty `--lang`.
+
+## Python
+
+- `ovos_config.locale` does not use `lingua_franca`. `load_language`, `load_languages` and `set_default_lf_lang` only give a warning.
+- `set_default_lang` and `setup_locale` write `lang` to the runtime patch layer. When a bus is connected, they also send `configuration.patch`. In 2.1.1 they change only their own program.
+- `get_default_lang` and `get_primary_lang_code` read the configuration in each call. 2.1.1 keeps the first value.
+- `set_default_tz` ignores its argument and gives the time zone of `location.timezone.code`.
+- The other deprecated names are in [Python API](python.md#deprecated-names).
 
 ---
 [← Python API](python.md) · [Home](index.md)

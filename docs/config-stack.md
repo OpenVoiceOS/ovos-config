@@ -53,7 +53,7 @@ When a file does not parse, the program takes no values from it and writes the e
 
 | Variable | Default | Effect |
 | :--- | :--- | :--- |
-| `OVOS_CONFIG_BASE_FOLDER` | `mycroft` | The folder name in the distribution, system, XDG and user paths |
+| `OVOS_CONFIG_BASE_FOLDER` | `mycroft` | The folder name in the distribution, system, assistant, XDG and user paths, and in the default path of `web_cache.json` |
 | `OVOS_CONFIG_FILENAME` | `mycroft.conf` | The file name in the distribution, system, XDG and user paths |
 | `OVOS_DEFAULT_CONFIG` | the file in the package | The full path of the default file |
 | `OVOS_DISTRIBUTION_CONFIG` | `/usr/share/mycroft/mycroft.conf` | The full path of the distribution file |
