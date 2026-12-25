@@ -1,94 +1,74 @@
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE.md) 
-![Unit Tests](https://github.com/OpenVoiceOS/ovos-core/actions/workflows/unit_tests.yml/badge.svg)
-[![codecov](https://codecov.io/gh/OpenVoiceOS/ovos-config/branch/dev/graph/badge.svg?token=CS7WJH4PO2)](https://codecov.io/gh/OpenVoiceOS/ovos-config)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
-[![Chat](https://img.shields.io/matrix/openvoiceos-general:matrix.org)](https://matrix.to/#/#OpenVoiceOS-general:matrix.org)
-[![GitHub Discussions](https://img.shields.io/github/discussions/OpenVoiceOS/OpenVoiceOS?label=OVOS%20Discussions)](https://github.com/OpenVoiceOS/OpenVoiceOS/discussions)
+# ovos-config
+<!-- agent-hint
+covers: what ovos-config is, how to install it, and where each topic is documented
+source: pyproject.toml, ovos_config/config.py, ovos_config/locations.py, ovos_config/__main__.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-# OVOS-config
+`ovos-config` is the configuration library of [OpenVoiceOS](https://github.com/OpenVoiceOS). It holds the default `mycroft.conf`, merges your configuration files over it, and gives the `ovos-config` command.
 
-helper package to interact with the OVOS configuration
+## Install
 
-## Configuration stack
+```bash
+uv pip install --prerelease=allow ovos-config
+```
 
-OVOS merges several configuration files into a single configuration. They are
-loaded in the following order, with later layers overriding earlier ones:
+These pages describe the 3.x releases, and PyPI has them only as prereleases. Install the package in the environment that runs OpenVoiceOS.
 
-| Layer | Path | Written by |
-|-------|------|------------|
-| `DefaultConfig` | bundled `mycroft.conf` | OVOS (read only) |
-| `DistributionConfig` | `/usr/share/mycroft/mycroft.conf` | distribution/image maintainers (read only) |
-| `SystemConfig` | `/etc/mycroft/mycroft.conf` | system administrators (read only) |
-| `AssistantConfig` | `~/.config/mycroft/runtime.conf` | OVOS itself, at runtime |
-| `UserConfig` | `~/.config/mycroft/mycroft.conf` | the user |
+## Quickstart
 
-So the effective priority is `user > assistant > system > distribution > default`.
+Put only the settings that you change in `~/.config/mycroft/mycroft.conf`:
 
-`AssistantConfig` (`runtime.conf`) is the place for OVOS components (skills and
-plugins, e.g. automatic location detection) to persist runtime changes. Keeping
-these writes out of the user config means OVOS can never accidentally corrupt or
-overwrite settings the user authored. Use `update_assistant_config(config, bus)`
-to write to it programmatically.
+```json
+{
+  "lang": "pt-PT"
+}
+```
 
-> Remote configuration (the old Mycroft Home / `mycroft.ai` backend) has been
-> removed. `RemoteConf` and the `Mycroft*`-prefixed config classes remain as
-> deprecated aliases and will be dropped in a future release.
+Read the merged configuration from Python:
 
-## Command Line usage
+```python
+from ovos_config import Configuration
 
-A small helper tool is included to quickly show, get or set config values
+config = Configuration()
+print(config["lang"])         # the value from your file
+print(config["date_format"])  # "MDY" from the default file, unless one of your files sets it
+```
 
-<img width="1214" alt="ovos-config" src="https://user-images.githubusercontent.com/25036977/219516755-b454f28f-2a34-4caf-a91f-6182ff68049a.png">
+Or use the command:
 
-Quick rundown (cli):
+```bash
+ovos-config get -k date_format
+ovos-config show --section tts
+ovos-config autoconfigure --lang pt-PT --offline --male
+```
 
-* `ovos-config get`
-  
-  * Loose search (search a key or parts therof):\
-  \
-Given an entry of
+`autoconfigure` replaces the `tts` and `stt` sections of your file. Read [docs/autoconfigure.md](docs/autoconfigure.md) before you run it.
 
-        {'PHAL': {
-                'ovos-PHAL-plugin-system': {
-                        'enabled': True
-                },
-                'ovos-PHAL-plugin-connectivity-events': {
-                        'enabled': True
-                },
-                ... 
-        }
+Your file wins over the files of the system and over the default file. [docs/config-stack.md](docs/config-stack.md) gives each file and its priority.
 
-    `ovos-config get -k phal` would yield  **all**  PHAL entries and present it to the user (and the path where they were found)
+## Documentation
 
+| Page | What you get there |
+| :--- | :--- |
+| [Configuration files](docs/config-stack.md) | The layers, their paths, the merge rules and the administrator limits |
+| [Default settings](docs/default-config.md) | The main keys of the default file and their values |
+| [Command line](docs/cli.md) | `get`, `set`, `show` and `telemetry` |
+| [Autoconfigure](docs/autoconfigure.md) | Language, engine and platform presets |
+| [Python API](docs/python.md) | `Configuration`, runtime changes and bus messages |
+| [Prerelease quirks](docs/prerelease-quirks.md) | What differs from the stable release |
+| [OVOS technical manual: Configuration Management](https://openvoiceos.github.io/beta-technical-manual/config/) | How configuration works in a full OpenVoiceOS system |
 
-  * Strict search (search keys in a distinct location): 
+## Community
 
-    `ovos-config get -k /PHAL/ovos-PHAL-plugin-system/enabled` 
+Ask in the [OpenVoiceOS Matrix room](https://matrix.to/#/#OpenVoiceOS-general:matrix.org) or in [GitHub Discussions](https://github.com/OpenVoiceOS/OpenVoiceOS/discussions). Report a bug as an issue on this repository.
 
-    This will output only the value or exit out if no key is found (root slash indicating a strict search)
+## Credits
 
-* `ovos-config set` 
+Parts of this library come from Mycroft core. `config.py`, `locations.py` and `models.py` keep the copyright notice of Mycroft AI Inc.
 
-  * Searches loosely for keys containing the query string and presents a choice to the user to define a value
+## License
 
-    `ovos-config set -k phal`
-    
-    <img width="423" alt="ovos-config2" src="https://user-images.githubusercontent.com/25036977/219526126-dfc547e7-6110-461a-92ba-83e850d03c70.png">
-
-    The type is derived from the joined config and thus can be safely cast into the user conf.\
-    Optionally a value (`-v`) can be sent as an argument.
-
-
-* `ovos-config autoconfigure`
-
-  Merges the recommended settings for a language (and optionally a platform, offline or online engines, and a voice) into the user configuration. The base recommends for each language include its localised `wake_up` word, which ends sleep mode, and its `stop_recording` word, which ends recording mode, each under the same hotword key in every language.
-  
-![image](https://github.com/user-attachments/assets/7a39707e-ac56-498c-a269-337f4de88442)
-
-![image](https://github.com/user-attachments/assets/01ee6b46-c3c2-4fd9-b048-5fe3f074f031)
-
-
-* `ovos-config show` 
-
-  * Get a full table of either the joined, user (`-u`), system (`-s`) or assistant (`-a`) configuration.
-    This can be further refined by passing a `--section`, which can be listed with `ovos-config show -l`
+Apache License 2.0. See [LICENSE](LICENSE).

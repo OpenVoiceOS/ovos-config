@@ -1,118 +1,51 @@
-# AGENTS.md
+# ovos-config
 
-Conventions for AI coding agents (internal and community) working in this
-repository.
+`ovos-config` ships the default `mycroft.conf`, merges it with the configuration files of a device and gives the `ovos-config` command. Other OpenVoiceOS packages read their settings through it.
 
-## What this repo is
+## Map
 
-`ovos-config` loads and merges OVOS configuration. It defines the shipped
-default `mycroft.conf`, the layered load order (default → remote → system →
-user), and the `recommends/` platform/locale overlay files that other OVOS
-tooling applies on top of the defaults.
+| Path | Holds |
+| :--- | :--- |
+| `ovos_config/config.py` | `Configuration`, the merge, bus handlers, `update_assistant_config` |
+| `ovos_config/models.py` | `LocalConf` and one class for each layer |
+| `ovos_config/locations.py`, `meta.py` | File paths and the environment variables that change them |
+| `ovos_config/__main__.py` | The `ovos-config` command |
+| `ovos_config/utils.py` | `find_recommends_file` and helpers |
+| `ovos_config/mycroft.conf` | The default settings |
+| `ovos_config/recommends/` | Presets that `autoconfigure` merges, by part and by language tag |
+| `ovos_config/version.py` | Version, which CI writes |
+| `test/unittests/` | The tests |
+| `docs/` | The pages, with `check_examples.py` |
 
-`ovos-core`, `ovos-workshop`, and `ovos_bus_client` all depend on it for
-reading configuration and locale settings. Unlike its sibling packages it
-is still packaged with `setup.py` and a `requirements/` directory rather
-than a fully declarative `pyproject.toml`.
-
-## Ground rules
-
-- Work on a feature branch. Never push to `dev` or `master` directly.
-- Open pull requests against `dev` as **drafts** until CI is green and the
-  change is ready for review.
-- One commit per PR. Squash before pushing if history accumulates.
-
-- Use conventional commit prefixes (`fix:`, `feat:`, `refactor:`, `docs:`,
-  `test:`, `chore:`). Reserve `feat:` for changes a user or downstream
-  consumer can actually observe.
-- Never hand-edit `ovos_config/version.py`'s `VERSION_MAJOR`/`MINOR`/`BUILD`/
-  `ALPHA` block by hand for a version bump. CI computes and bumps the version
-  from conventional commit history.
-
-- Every PR description and issue you write or edit carries an AI-authorship
-  disclosure at the top, naming the exact model used, and states the text is
-  not human-reviewed.
-
-## Dependencies
-
-- Use `uv`, never `pip`, for installing and resolving dependencies.
-
-- Pin floors only, and always allow prereleases: `>=X.Y.Za1`. The runtime
-  list in `pyproject.toml` still carries `~=` compatible-release pins
-  (`combo_lock~=0.3`, `rich-click~=1.6`) and a plain
-  floor on `ovos-utils`. When you touch one of those lines, move it to an
-  explicit `>=X.Y.Za1` floor rather than leaving a `~=` pin that blocks
-  prereleases.
-
-- All dependency and metadata declarations live in `pyproject.toml`
-  (`dependencies` for runtime, `[project.optional-dependencies].test` for
-  the test extra). Nothing dependency-related belongs in CI workflow files.
-- Never install a dependency from a git URL. Publish an alpha to PyPI and
-  depend on that.
-
-## Testing
+## Commands
 
 ```bash
-uv venv .venv
-source .venv/bin/activate
-uv pip install -e ".[test]"
-pytest test/unittests
+uv venv
+uv pip install --python .venv/bin/python --prerelease=allow -e ".[test]"
+.venv/bin/python -m pytest test/unittests   # as .github/workflows/build-tests.yml
+uvx ruff@0.15.22 check .                    # as .github/workflows/lint.yml
+python3 docs/check_examples.py              # compares the pages with the code
 ```
 
-A regression test for a bug must be shown to fail against the code before the
-fix and pass after it. A test that passes against unfixed code proves
-nothing and does not satisfy this gate.
+## Rules that tests or workflows enforce
 
-## Docs discipline
+- `test/conftest.py` moves `HOME` and the XDG folders to a scratch folder before the first import of `ovos_config`. A pytest plugin that imports it earlier stops the run. For ovoscope, add `-p no:ovoscope`.
+- A test run leaves the user configuration as it is (`test_user_config_untouched.py`).
+- The `python-dateutil` requirement accepts each version from 2.1 up (`test_dependencies.py`).
+- The default pipeline has `ovos-padatious-pipeline-plugin-medium` after `-high`, and so does each platform preset with `-high` (`test_default_pipeline.py`).
+- `mycroft.conf` has no active `intents.ovos_m2v_pipeline` block (`test_m2v_pipeline_defaults.py`).
+- Each file in `recommends/` resolves to itself by its own tag (`test_recommends_files.py`).
+- `.github/workflows/conventional-label.yaml` labels a pull request from its conventional title.
 
-Any change that touches observable behavior updates `README.md` in the same
-PR. Also add a version-stamped entry at the top of `docs/prerelease-quirks.md`
-describing the change (create the file and the `docs/` directory if neither
-exists yet), newest entry first.
+## Conventions
 
-## Repo-specific notes
-
-- The values shipped in `ovos_config/mycroft.conf` (units, listener wake
-  word, default TTS/STT engine choices, pipeline order, and similar) are
-  ecosystem-wide decisions, not bugs. Do not change a shipped default inside
-  a `fix:` PR because it doesn't match your preference or a downstream
-  project's needs. That is a `feat:`/discussion-worthy change with
-  ecosystem-wide impact, and it needs explicit sign-off, not a quiet default
-  swap.
-
-- `ovos_config/recommends/` holds per-platform and per-locale overlay files
-  (for example `recommends/base/en-US.conf` and `recommends/platform/*.conf`).
-  `ovos-config` applies them with a recursive, key-by-key dictionary merge on
-  top of the shipped defaults (`do_merge` in `ovos_config/__main__.py` →
-  `LocalConf.merge` → `ovos_utils.json_helper.merge_dict`), so an overlay
-  only needs the keys it changes.
-
-  Never copy a whole section from `mycroft.conf` into an overlay. That
-  duplicates defaults that then drift.
-
-- Recommends files are named by language tag: language plus region
-  (`pt-PT.conf`, `zh-CN.conf`), or the bare ISO 639-3 code for Modern
-  Standard Arabic and minority languages (`arb.conf`, `arg.conf`, `eus.conf`).
-  `find_recommends_file` in `ovos_config/utils.py` matches a requested
-  language to a file with `ovos_spec_tools.language.closest_lang`, so `pt-pt`
-  finds `pt-PT.conf` and `an-ES` finds `arg.conf`.
-
-- A localised hotword keeps the key of the role it plays: every
-  `recommends/base` file redefines `wake_up` and the `stop_recording` stop
-  word (and `wake_up_vosk` and `stop_recording_vosk` where vosk has a model
-  for the language) and sets `listener.stand_up_word` to `wake_up`, instead
-  of adding a hotword named after its own word.
-  `ovos-config autoconfigure` merges the recommends into the user
-  configuration, so one key per role means switching language rewrites the
-  same entries instead of leaving the previous language's behind. For the
-  same reason the English recommends restate these entries as
-  `mycroft.conf` defines them; this is the one place an overlay repeats a
-  default. A locale whose language has no vosk model sets
-  `"fallback_ww": null`, so it does not inherit the English vosk fallback.
-  Zero-shot entries (`ovos-ww-plugin-wakeforge-zeroshot`) carry IPA phones
-  and no `lang`; vosk entries keep `lang`, using the vosk plugin's own model
-  keys (`gr`, `vn`, `cn`).
-
-- `test/unittests` is the real test path, with further subdirectories
-  (`test/unittests/mycroft`, `test/unittests/test_config`,
-  `test/unittests/config_stack`). It is not a flat `test/` directory.
+- Open a draft pull request against `dev`. A merge to `dev` publishes an alpha.
+- Use a conventional title. Use `feat:` only for a change that a user can see.
+- A pull request or an issue that an agent writes starts with a disclosure. It names the model and says that no human reviewed the text.
+- A change of a default in `mycroft.conf` affects each installation. Get the approval of a maintainer, and do not put it in a `fix:`.
+- Use `uv`, not `pip`. Give a dependency a floor such as `>=1.2.0a1`, and never install it from git.
+- A regression test fails without the fix and passes with it.
+- Do not edit `ovos_config/version.py`.
+- Do not copy a whole section of `mycroft.conf` into a preset in `recommends/`. A preset can repeat a default value, so that a change of language replaces the earlier value.
+- A preset keeps the key of the role for a wake word, such as `wake_up` or `stop_recording`. A change of language then replaces the entry. For this reason, the English presets repeat the default `wake_up` and `stop_recording` entries.
+- A behaviour change goes into `docs/prerelease-quirks.md` and the page for its topic.
