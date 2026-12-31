@@ -4,7 +4,7 @@ covers: the Configuration class, runtime changes, saved changes, bus messages, p
 source: ovos_config/config.py, ovos_config/models.py, ovos_config/locations.py, ovos_config/locale.py, ovos_config/meta.py
 generated: no
 verify: python3 docs/check_examples.py
-see: config-stack.md, prerelease-quirks.md
+see: config-stack.md
 -->
 
 This page is for authors of skills, plugins and services that read or change settings.
@@ -154,4 +154,4 @@ Each of these names gives a deprecation warning. `update_assistant_config` write
 The module `ovos_config.ovos` is also deprecated. Import from `ovos_config.meta`.
 
 ---
-[← Autoconfigure](autoconfigure.md) · [Home](index.md) · [Next →](prerelease-quirks.md)
+[← Autoconfigure](autoconfigure.md) · [Home](index.md)

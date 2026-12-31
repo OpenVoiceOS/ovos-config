@@ -36,4 +36,3 @@ ovos-config get -k lang
 | [cli.md](cli.md) | `get`, `set`, `show` and `telemetry` |
 | [autoconfigure.md](autoconfigure.md) | Presets by language, engine and platform, and the language table |
 | [python.md](python.md) | `Configuration`, runtime changes, bus messages and deprecated names |
-| [prerelease-quirks.md](prerelease-quirks.md) | What differs from the stable release |

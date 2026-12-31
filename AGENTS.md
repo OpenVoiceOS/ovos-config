@@ -48,4 +48,4 @@ python3 docs/check_examples.py              # compares the pages with the code
 - Do not edit `ovos_config/version.py`.
 - Do not copy a whole section of `mycroft.conf` into a preset in `recommends/`. A preset can repeat a default value, so that a change of language replaces the earlier value.
 - A preset keeps the key of the role for a wake word, such as `wake_up` or `stop_recording`. A change of language then replaces the entry. For this reason, the English presets repeat the default `wake_up` and `stop_recording` entries.
-- A behaviour change goes into `docs/prerelease-quirks.md` and the page for its topic.
+- A behaviour change goes into the page for its topic.
