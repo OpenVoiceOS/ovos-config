@@ -58,7 +58,6 @@ Your file wins over the files of the system and over the default file. [docs/con
 | [Command line](docs/cli.md) | `get`, `set`, `show` and `telemetry` |
 | [Autoconfigure](docs/autoconfigure.md) | Language, engine and platform presets |
 | [Python API](docs/python.md) | `Configuration`, runtime changes and bus messages |
-| [Prerelease quirks](docs/prerelease-quirks.md) | What differs from the stable release |
 | [OVOS technical manual: Configuration Management](https://openvoiceos.github.io/beta-technical-manual/config/) | How configuration works in a full OpenVoiceOS system |
 
 ## Community
