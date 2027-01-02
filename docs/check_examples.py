@@ -116,7 +116,7 @@ def check_languages():
     expected = []
     for tag in LEADERS + sorted(tags - set(LEADERS)):
         row = [f"`{tag}`"]
-        row += ["yes" if tag in have[p] else "-" for p in ("base", "online_stt", "offline_stt", "gpu")]
+        row += ["yes" if tag in have[p] else "-" for p in ("base", "online_stt", "offline_stt", "gpu", "browser")]
         for mode in ("offline", "online"):
             voices = [v for v in ("female", "male") if tag in have[f"{mode}_{v}"]]
             row.append(", ".join(voices) or "-")
@@ -131,7 +131,7 @@ def check_languages():
     for part, names in have.items():
         if part == "base":
             continue
-        key = "stt" if part.endswith("stt") or part == "gpu" else "tts"
+        key = "stt" if part.endswith("stt") or part in ("gpu", "browser") else "tts"
         modules[part] = {conf(recs / part / f"{n}.conf")[key]["module"] for n in names}
     documented = {}
     for r in rows("autoconfigure.md", "Engines"):

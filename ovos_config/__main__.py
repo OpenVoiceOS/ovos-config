@@ -193,9 +193,11 @@ def telemetry(enable, disable):
 @click.option("--online", "-on", is_flag=True, help="set default online TTS and STT plugins")
 @click.option("--offline", "-off", is_flag=True, help="set default offline TTS and STT plugins")
 @click.option("--gpu", "-g", is_flag=True, help="configure plugins for GPU (only works together with --offline)")
+@click.option("--browser", "-b", is_flag=True,
+              help="speech-to-text models small enough for a browser (Pyodide); only works together with --offline")
 @click.option("--male", "-m", is_flag=True, help="set default male voice for TTS")
 @click.option("--female", "-f", is_flag=True, help="set default female voice for TTS")
-def autoconfigure(lang, platform, hybrid, online, offline, gpu, male, female):
+def autoconfigure(lang, platform, hybrid, online, offline, gpu, browser, male, female):
     """
 Automatically configures the language, STT, and TTS settings based on user input.
 
@@ -218,6 +220,13 @@ Notes:
             raise click.UsageError("--gpu can not be used together with --online or --hybrid")
         if platform and platform.startswith("rpi"):
             raise click.UsageError("--gpu can not be used with raspberry pi platforms")
+        offline = True
+
+    if browser:
+        if online or hybrid:
+            raise click.UsageError("--browser can not be used together with --online or --hybrid")
+        if gpu:
+            raise click.UsageError("--browser can not be used together with --gpu")
         offline = True
 
     if not online and not offline:
@@ -279,6 +288,9 @@ Notes:
     if gpu:
         do_merge("gpu")
         console.print(f"[blue]STT configured to use GPU[/blue]")
+
+    if browser:
+        do_merge("browser")
 
     config["lang"] = stdlang
     try:
