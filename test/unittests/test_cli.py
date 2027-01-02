@@ -234,3 +234,45 @@ class TestAutoconfigureGpuPortuguese(TestCase):
             "model": "nemo-canary-1b-v2",
             "quantization": "int8",
             "use_cuda": True})
+
+
+class TestAutoconfigureBrowser(TestCase):
+    """`--browser` merges the small speech-to-text models over the offline
+    preset, for OVOS in a browser (Pyodide)."""
+
+    def setUp(self):
+        self.test_dir = tempfile.mkdtemp(prefix="ovos-config-cli-test-")
+        self.addCleanup(shutil.rmtree, self.test_dir, ignore_errors=True)
+
+    def _run(self, *args):
+        env = dict(os.environ)
+        env["XDG_CONFIG_HOME"] = self.test_dir
+        return subprocess.run(
+            [sys.executable, "-c", _RUN_CLI, "autoconfigure", *args],
+            env=env, capture_output=True, text=True, timeout=30)
+
+    def _stt(self, lang):
+        result = self._run("--lang", lang, "--browser")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with open(join(self.test_dir, "mycroft", "mycroft.conf")) as f:
+            return json.load(f)["stt"]
+
+    def test_a_browser_model_replaces_the_offline_one(self):
+        stt = self._stt("da-DK")
+        self.assertEqual(stt["module"], "ovos-stt-plugin-onnx-asr")
+        self.assertEqual(stt["ovos-stt-plugin-onnx-asr"], {
+            "model": "OpenVoiceOS/nvidia-parakeet-rnnt-110m-da-dk-onnx",
+            "quantization": "int8"})
+
+    def test_english_gets_the_small_parakeet(self):
+        self.assertEqual(self._stt("en-US")["ovos-stt-plugin-onnx-asr"]["model"],
+                         "OpenVoiceOS/nvidia-parakeet-tdt_ctc-110m-onnx")
+
+    def test_a_language_without_a_browser_preset_keeps_its_offline_one(self):
+        self.assertEqual(self._stt("nl-NL")["module"], "ovos-stt-plugin-onnx-asr")
+
+    def test_browser_and_gpu_do_not_go_together(self):
+        self.assertNotEqual(self._run("--lang", "da-DK", "--browser", "--gpu").returncode, 0)
+
+    def test_browser_and_online_do_not_go_together(self):
+        self.assertNotEqual(self._run("--lang", "da-DK", "--browser", "--online").returncode, 0)
